@@ -9,7 +9,7 @@ The installed upstream AppImage (`~/.local/bin/T3-Code-x86_64.AppImage`) stays a
 From a checkout of the fork's integration branch:
 
 ```sh
-cp .env.example .env
+cp -n .env.example .env   # keeps an existing .env; check it holds the production values
 ldd --version | head -1   # the machine's glibc, e.g. 2.43
 env -u T3CODE_DESKTOP_UPDATE_REPOSITORY -u GITHUB_REPOSITORY \
   T3CODE_GLIBC_BUILD_CEILING=2.43 \
@@ -70,7 +70,7 @@ The marker stops the first launch from adding `t3` to `PATH`.
 node apps/server/scripts/migrate-dev-db.ts --drop-resumable "$SB/home/userdata/statev2.sqlite"
 ```
 
-This drops, in place, every thread family a starting server would resume, and refuses the live database. It does not run migrations: the app must migrate the copy itself. If it fails on the older schema, stop. Do not migrate the copy to get past it.
+This drops, in place, every thread family a starting server would resume, and refuses the live database. It does not run migrations: the app must migrate the copy itself. It worked on a 0.1.15 copy (migration 133) with a build at 147. If it fails on an older schema, stop. Do not migrate the copy to get past it.
 
 ### 4. Apply the guard
 
@@ -156,7 +156,7 @@ EOF
 node "$SB/prepare.cjs" "$SB/home/userdata/statev2.sqlite" "$SB/home/userdata/settings.json" | tee "$SB/before-counts.txt"
 ```
 
-It empties the scheduler, webhook, workflow, task-folder, settle-script, effect outbox (which carries `checkpoint.capture`), thread-launch, provider-runtime and peer-link tables. It strips limit recovery, pending handoffs, PR watches and settle scripts. In settings it turns off workflows, limit auto-resume and snooze, auto-settle, continue-after-update, auto-pull, background fetch and worktree cleanup, globally and per project, and keeps the worktree root inside the sandbox. The printed migration head should be the installed release's.
+It empties the scheduler, webhook, workflow, task-folder, settle-script, effect outbox (which carries `checkpoint.capture`), thread-launch, provider-runtime and peer-link tables. It strips limit recovery, pending handoffs, PR watches and settle scripts. In settings it turns off workflows, limit auto-resume and snooze, auto-settle, continue-after-update, auto-pull, background fetch and worktree cleanup, globally and per project, and keeps the worktree root inside the sandbox. The printed migration head should be that of the app currently installed on `~/.t3`. Settle scripts declared in a repo's own T3 project file are not touched; they stay inert because auto-settle is off and you settle nothing during the run.
 
 ### 5. Record the outside world
 
@@ -192,7 +192,7 @@ T3CODE_DISABLE_AUTO_UPDATE=1 T3CODE_TELEMETRY_ENABLED=false DO_NOT_TRACK=1 \
 PID=$!
 ```
 
-The profile directory gives the run its own Electron profile and single-instance lock, and stops the URL handler from registering `t3code://`. `XDG_DATA_HOME` is needed as well: before Electron is ready, the app rewrites its desktop entry and the entry's icon under `~/.local/share` whatever the profile directory says.
+The profile directory gives the run its own Electron profile and single-instance lock, and stops the URL handler from registering `t3code://`. `XDG_DATA_HOME` is needed as well: before Electron is ready, the app rewrites its desktop entry and the entry's icon under `~/.local/share` whatever the profile directory says. Provider CLIs inherit it too, so one that keeps its sign-in under `XDG_DATA_HOME` may show as signed out in the sandbox.
 
 ### 7. Check
 
@@ -207,7 +207,7 @@ The profile directory gives the run its own Electron profile and single-instance
 
 5. **Connect.** Settings offers T3 Connect sign-in (do not sign in), and `grep -ac pk_live_ "$SB/squashfs-root/resources/app.asar"` is not 0 (`-a`, because the archive is binary).
 
-Open no terminal and no thread. Quit from the app. If it hangs, stop only `$PID`, never a process found by name.
+Open no terminal and no thread. Quit from the app. If it hangs, send `kill $PID` (the AppImage runtime passes it to the app and its server), then confirm with `ss -H -ltnp` that the sandbox server's port is gone. Never stop a process found by name.
 
 ### 8. Confirm nothing leaked
 
@@ -260,6 +260,7 @@ You do these steps yourself. An agent never writes to `~/.t3/userdata`.
    ```sh
    release=$(cat ~/.t3/userdata/desktop-last-started-version)   # e.g. 0.1.15
    cp -a ~/.t3/userdata ~/.t3/userdata-backup-"$release"
+   cp -a ~/.config/t3code-v2 ~/.config/t3code-v2-backup-"$release"   # the Electron profile T3 Boards takes over
    ```
 
 3. **Retire the side-by-side launcher and its desktop entry**, and point the T3 launcher at T3 Boards:
@@ -286,6 +287,8 @@ Going back restores the backup. Everything done in T3 Boards since the cutover i
    ```sh
    mv ~/.t3/userdata ~/.t3/userdata-boards-$(date +%Y%m%d)
    cp -a ~/.t3/userdata-backup-<release> ~/.t3/userdata
+   mv ~/.config/t3code-v2 ~/.config/t3code-v2-boards-$(date +%Y%m%d)
+   cp -a ~/.config/t3code-v2-backup-<release> ~/.config/t3code-v2
    sed -i "s|^Exec=.*|Exec=$HOME/.local/bin/T3-Code-x86_64.AppImage %U|" ~/.local/share/applications/t3code.desktop
    ```
 
@@ -295,5 +298,15 @@ Going back restores the backup. Everything done in T3 Boards since the cutover i
 
 1. Merge `upstream/main` (pingdotgg/t3code) into the fork's integration branch.
 2. [Build](#build) and run the [sandbox check](#sandbox-check). The migration now starts from the installed T3 Boards' head.
-3. Quit T3 Boards, confirm the lock is free, and back up `userdata` again (`~/.t3/userdata-backup-boards-<old version>`). The new build migrates forward, so this backup is the way back to the previous build.
+3. Quit T3 Boards, confirm the lock is free, and keep the previous build with its data. The new build migrates forward, so these are the way back to it:
+
+   ```sh
+   old=$(cat ~/.t3/userdata/desktop-last-started-version)
+   cp -a ~/.t3/userdata ~/.t3/userdata-backup-boards-"$old"
+   cp -a ~/.config/t3code-v2 ~/.config/t3code-v2-backup-boards-"$old"
+   cp ~/.local/bin/T3-Boards-x86_64.AppImage ~/.local/bin/T3-Boards-"$old"-x86_64.AppImage
+   ```
+
 4. [Install](#install) over the same path and launch.
+
+To go back to the previous build, follow [Rollback](#rollback) with the `-boards-<old version>` backups, and point the launcher at `T3-Boards-<old version>-x86_64.AppImage` instead of the upstream fallback.
