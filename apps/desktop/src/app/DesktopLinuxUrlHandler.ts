@@ -9,6 +9,7 @@ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
 import * as ElectronProtocol from "../electron/ElectronProtocol.ts";
 import * as DesktopAssets from "./DesktopAssets.ts";
+import * as DesktopConfig from "./DesktopConfig.ts";
 import * as DesktopEnvironment from "./DesktopEnvironment.ts";
 import { makeComponentLogger } from "./DesktopObservability.ts";
 
@@ -191,6 +192,7 @@ export class DesktopLinuxUrlHandler extends Context.Service<
 /** @public */
 export const make = Effect.gen(function* () {
   const environment = yield* DesktopEnvironment.DesktopEnvironment;
+  const { profileDirectory } = yield* DesktopConfig.DesktopConfig;
   const fileSystem = yield* FileSystem.FileSystem;
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const assets = yield* DesktopAssets.DesktopAssets;
@@ -388,6 +390,9 @@ export const make = Effect.gen(function* () {
     if (environment.platform !== "linux") {
       return;
     }
+    // A build with its own profile runs beside the installed app; it must not take over its
+    // desktop entry and t3code:// links.
+    if (Option.isSome(profileDirectory)) return;
     yield* writeDesktopEntry;
     if (!environment.isPackaged) return;
 
