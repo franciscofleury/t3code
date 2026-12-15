@@ -16,9 +16,11 @@ import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime"
 import {
   currentIteration,
   type EnvironmentId,
+  type IssueTrackerKind,
   type ProjectBoard,
   type ProjectBoardField,
   type ProjectBoardItem,
+  type ProjectId,
 } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
@@ -31,11 +33,22 @@ import {
 } from "lucide-react";
 import { msg, T, useGT, useMessages } from "gt-react";
 import * as Schema from "effect/Schema";
-import { useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type MouseEvent } from "react";
 
+import { RightPanelTabs } from "~/components/RightPanelTabs";
 import { WorkspaceBreadcrumb, WorkspaceBreadcrumbItem } from "~/components/WorkspaceBreadcrumb";
 import { WorkspacePageContainer } from "~/components/WorkspacePageContainer";
 import { WorkspacePageHeader } from "~/components/WorkspacePageHeader";
+import {
+  loadIssueDetailPanel,
+  loadPullRequestDetailPanel,
+  preloadIssueDetailPanel,
+  preloadPullRequestDetailPanel,
+} from "~/components/chat/rightPanelSurfacePreload";
+import { IssueDetailGhost } from "~/components/issue/IssueDetailGhost";
+import { issuePanelReference } from "~/components/issue/useIssueIntentPrefetch";
+import { PullRequestDetailGhost } from "~/components/pullRequest/PullRequestGhosts";
+import { PullRequestMarkdownPanelContext } from "~/components/pullRequest/PullRequestMarkdown";
 import { PullRequestsUnavailableState } from "~/components/pullRequest/PullRequestsUnavailableState";
 import { readableFailure } from "~/components/pullRequest/pullRequestDetail.logic";
 import { Badge } from "~/components/ui/badge";
@@ -59,14 +72,31 @@ import { useOpenLink } from "~/browser/useOpenLink";
 import { issueStatePresentation } from "~/components/issue/issuePresentation";
 import { PullRequestStateGlyph } from "~/components/pullRequest/pullRequestPresentation";
 import { isElectron } from "~/env";
+import { trackRequiredChunkLoad } from "~/lib/chunkReloadGuard";
+import { isTerminalFocused } from "~/lib/terminalFocus";
 import { cn } from "~/lib/utils";
 import { workspaceAreaProps } from "~/lib/workspaceFocus";
 import { useLocalStorage } from "~/hooks/useLocalStorage";
+import { usePanelAnimationSettings, usePanelPresence } from "~/panelAnimations";
+import {
+  BOARDS_PANEL_REF,
+  selectSelectedRightPanelSurface,
+  selectThreadRightPanelState,
+  useRightPanelStore,
+  type RightPanelSurface,
+} from "~/rightPanelStore";
 import { useEnvironments } from "~/state/environments";
 import { environmentProjects } from "~/state/projects";
 import { projectBoardEnvironment } from "~/state/projectBoards";
 import { useEnvironmentQuery } from "~/state/query";
+import { primaryServerKeybindingsAtom } from "~/state/server";
 import { useAtomCommand } from "~/state/use-atom-command";
+
+import {
+  boardItemIssueGhost,
+  boardItemPanelTarget,
+  boardItemShownBy,
+} from "./boardItemPanel.logic";
 
 import {
   ALL_ITERATIONS,
@@ -87,6 +117,29 @@ const StoredLastBoard = Schema.NullOr(LastBoard);
 const NO_LAST_BOARD: typeof LastBoard.Type | null = null;
 
 const today = () => new Date().toISOString().slice(0, 10);
+
+const IssueDetailPanel = lazy(() => trackRequiredChunkLoad(loadIssueDetailPanel));
+const PullRequestDetailPanel = lazy(() => trackRequiredChunkLoad(loadPullRequestDetailPanel));
+
+const EMPTY_SET: ReadonlySet<string> = new Set();
+const EMPTY_RECORD = {} as const;
+const EMPTY_MAP = new Map<string, string>();
+
+function getShortcutContext() {
+  return {
+    terminalFocus: isTerminalFocused(),
+    terminalOpen: false,
+    previewFocus: false,
+    previewOpen: false,
+    modelPickerOpen: false,
+    isWeb: !isElectron,
+    isDesktop: isElectron,
+  };
+}
+
+/** Plain clicks open the panel; modified ones keep their browser meaning, as links do. */
+const isModifiedClick = (event: MouseEvent) =>
+  event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
 
 export function ProjectBoardsPage() {
   const gt = useGT();
@@ -140,172 +193,342 @@ export function ProjectBoardsPage() {
   const board = boardQuery.data;
   const selectedBoard = openBoards.find((candidate) => candidate.number === number);
 
+  const keybindings = useAtomValue(primaryServerKeybindingsAtom);
+  const openLink = useOpenLink(null);
+  // One panel for the page, kept across owners, boards and iterations.
+  const rightPanelRef = environmentId === null ? null : BOARDS_PANEL_REF;
+  const rightPanelState = useRightPanelStore((state) =>
+    selectThreadRightPanelState(state.byThreadKey, rightPanelRef),
+  );
+  const selectedSurface = useRightPanelStore((state) =>
+    selectSelectedRightPanelSurface(state.byThreadKey, rightPanelRef),
+  );
+  const panelSurface =
+    selectedSurface?.kind === "issue" || selectedSurface?.kind === "pull-request"
+      ? selectedSurface
+      : null;
+  const { active: panelAnimationsActive, durationMs } = usePanelAnimationSettings();
+  const presenceValue = { activeSurface: panelSurface, surfaces: rightPanelState.surfaces };
+  const presence = usePanelPresence(
+    rightPanelState.isOpen && panelSurface !== null,
+    presenceValue,
+    panelAnimationsActive,
+    rightPanelRef?.threadId ?? null,
+    durationMs,
+  );
+  const renderedSurface = presence.value?.activeSurface ?? null;
+  const panelEnvironmentId =
+    (renderedSurface?.environmentId as EnvironmentId | undefined) ?? environmentId;
+  const shownSurface = rightPanelState.isOpen ? panelSurface : null;
+  const ghostItem =
+    renderedSurface?.kind === "issue" && board !== null && environmentId !== null
+      ? board.items.find((item) => boardItemShownBy(item, environmentId, renderedSurface))
+      : undefined;
+  const issueGhost =
+    ghostItem !== undefined && renderedSurface?.kind === "issue"
+      ? boardItemIssueGhost(ghostItem, renderedSurface)
+      : null;
+
+  const openItem = (item: ProjectBoardItem, event: MouseEvent) => {
+    if (environmentId === null || rightPanelRef === null) return;
+    const target = boardItemPanelTarget(item, environmentId, projects);
+    if (target === null) return;
+    if (target.kind === "external" || isModifiedClick(event)) {
+      void openLink(target.url, { event }).catch(console.error);
+      return;
+    }
+    const store = useRightPanelStore.getState();
+    if (target.kind === "issue") store.openIssue(rightPanelRef, target.issue);
+    else store.openPullRequest(rightPanelRef, target.pullRequest);
+  };
+  const closeSurfaces = (surfaces: readonly RightPanelSurface[]) => {
+    if (rightPanelRef === null) return;
+    useRightPanelStore.getState().closeSurfaces(
+      rightPanelRef,
+      surfaces.map((surface) => surface.id),
+    );
+  };
+
   return (
     <SidebarInset
       {...workspaceAreaProps("boards", 1)}
       className="h-dvh min-h-0 overflow-hidden overscroll-y-none"
     >
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
-        <WorkspacePageHeader electron={isElectron} className="relative bg-background">
-          <WorkspaceBreadcrumb ariaLabel={gt`Boards breadcrumb`}>
-            <WorkspaceBreadcrumbItem current>
-              <h1 className="truncate">
-                <T context="page title, GitHub Projects boards">Boards</T>
-              </h1>
-            </WorkspaceBreadcrumbItem>
-          </WorkspaceBreadcrumb>
-          <div className="min-w-0 flex-1" />
-          {board !== null ? (
-            <Button
-              size="icon-sm"
-              variant="ghost"
-              aria-label={gt`Refresh board`}
-              onClick={boardQuery.refresh}
-              disabled={boardQuery.isPending}
-            >
-              <RefreshIcon refreshing={boardQuery.isPending} />
-            </Button>
-          ) : null}
-        </WorkspacePageHeader>
-
-        <div className="flex flex-wrap items-center gap-2 px-4 pb-3">
-          <form
-            className="flex items-center gap-1"
-            onSubmit={(event) => {
-              event.preventDefault();
-              const typed = ownerDraft.trim();
-              if (typed) setLastBoard({ owner: typed });
-              update({ owner: typed || undefined, number: undefined, iteration: undefined });
-            }}
+      <div className="relative flex min-h-0 flex-1">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
+          <WorkspacePageHeader
+            electron={isElectron}
+            reserveNativeControls={!rightPanelState.isOpen}
+            className="relative bg-background"
           >
-            <Input
-              aria-label={gt`Organization or user`}
-              placeholder={gt`Organization or user`}
-              value={ownerDraft}
-              onChange={(event) => setOwnerDraft(event.currentTarget.value)}
-              className="w-48"
-            />
-            <Button type="submit" variant="outline">
-              <T context="load the projects an owner has">Open</T>
-            </Button>
-            {knownOwners.length > 0 ? (
+            <WorkspaceBreadcrumb ariaLabel={gt`Boards breadcrumb`}>
+              <WorkspaceBreadcrumbItem current>
+                <h1 className="truncate">
+                  <T context="page title, GitHub Projects boards">Boards</T>
+                </h1>
+              </WorkspaceBreadcrumbItem>
+            </WorkspaceBreadcrumb>
+            <div className="min-w-0 flex-1" />
+            {board !== null ? (
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                aria-label={gt`Refresh board`}
+                onClick={boardQuery.refresh}
+                disabled={boardQuery.isPending}
+              >
+                <RefreshIcon refreshing={boardQuery.isPending} />
+              </Button>
+            ) : null}
+          </WorkspacePageHeader>
+
+          <div className="flex flex-wrap items-center gap-2 px-4 pb-3">
+            <form
+              className="flex items-center gap-1"
+              onSubmit={(event) => {
+                event.preventDefault();
+                const typed = ownerDraft.trim();
+                if (typed) setLastBoard({ owner: typed });
+                update({ owner: typed || undefined, number: undefined, iteration: undefined });
+              }}
+            >
+              <Input
+                aria-label={gt`Organization or user`}
+                placeholder={gt`Organization or user`}
+                value={ownerDraft}
+                onChange={(event) => setOwnerDraft(event.currentTarget.value)}
+                className="w-48"
+              />
+              <Button type="submit" variant="outline">
+                <T context="load the projects an owner has">Open</T>
+              </Button>
+              {knownOwners.length > 0 ? (
+                <Menu>
+                  <MenuTrigger
+                    render={
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        aria-label={gt`Organizations from your projects`}
+                      />
+                    }
+                  >
+                    <ChevronDownIcon aria-hidden className="size-4" />
+                  </MenuTrigger>
+                  <MenuPopup align="start">
+                    <MenuGroup>
+                      <MenuGroupLabel>
+                        <T>From your projects</T>
+                      </MenuGroupLabel>
+                      {knownOwners.map((candidate) => (
+                        <MenuItem
+                          key={candidate}
+                          onClick={() => {
+                            setOwnerDraft(null);
+                            setLastBoard({ owner: candidate });
+                            update({ owner: candidate, number: undefined, iteration: undefined });
+                          }}
+                        >
+                          {candidate}
+                        </MenuItem>
+                      ))}
+                    </MenuGroup>
+                  </MenuPopup>
+                </Menu>
+              ) : null}
+            </form>
+
+            {openBoards.length > 0 ? (
               <Menu>
-                <MenuTrigger
-                  render={
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      aria-label={gt`Organizations from your projects`}
-                    />
-                  }
-                >
-                  <ChevronDownIcon aria-hidden className="size-4" />
+                <MenuTrigger render={<Button variant="outline" />}>
+                  <KanbanSquareIcon aria-hidden className="size-4" />
+                  <span className="max-w-56 truncate">
+                    {selectedBoard?.title ?? gt`Choose a project`}
+                  </span>
                 </MenuTrigger>
                 <MenuPopup align="start">
-                  <MenuGroup>
-                    <MenuGroupLabel>
-                      <T>From your projects</T>
-                    </MenuGroupLabel>
-                    {knownOwners.map((candidate) => (
-                      <MenuItem
-                        key={candidate}
-                        onClick={() => {
-                          setOwnerDraft(null);
-                          setLastBoard({ owner: candidate });
-                          update({ owner: candidate, number: undefined, iteration: undefined });
-                        }}
-                      >
-                        {candidate}
-                      </MenuItem>
+                  <MenuRadioGroup
+                    value={number === undefined ? "" : String(number)}
+                    onValueChange={(value) => {
+                      if (owner !== undefined) setLastBoard({ owner, number: Number(value) });
+                      update({ owner, number: Number(value), iteration: undefined });
+                    }}
+                  >
+                    {openBoards.map((candidate) => (
+                      <MenuRadioItem key={candidate.number} value={String(candidate.number)}>
+                        {candidate.title}
+                      </MenuRadioItem>
                     ))}
-                  </MenuGroup>
+                  </MenuRadioGroup>
                 </MenuPopup>
               </Menu>
             ) : null}
-          </form>
 
-          {openBoards.length > 0 ? (
-            <Menu>
-              <MenuTrigger render={<Button variant="outline" />}>
-                <KanbanSquareIcon aria-hidden className="size-4" />
-                <span className="max-w-56 truncate">
-                  {selectedBoard?.title ?? gt`Choose a project`}
-                </span>
-              </MenuTrigger>
-              <MenuPopup align="start">
-                <MenuRadioGroup
-                  value={number === undefined ? "" : String(number)}
-                  onValueChange={(value) => {
-                    if (owner !== undefined) setLastBoard({ owner, number: Number(value) });
-                    update({ owner, number: Number(value), iteration: undefined });
-                  }}
-                >
-                  {openBoards.map((candidate) => (
-                    <MenuRadioItem key={candidate.number} value={String(candidate.number)}>
-                      {candidate.title}
-                    </MenuRadioItem>
-                  ))}
-                </MenuRadioGroup>
-              </MenuPopup>
-            </Menu>
-          ) : null}
-
-          {board !== null ? (
-            <IterationSelect
-              board={board}
-              value={search.iteration}
-              onChange={(iteration) => update({ iteration })}
-            />
-          ) : null}
-        </div>
-
-        <div className="min-h-0 flex-1 overflow-auto">
-          {environmentId === null ? (
-            <WorkspacePageContainer width="expanded">
-              <PullRequestsUnavailableState
-                title={gt`GitHub Projects are unavailable`}
-                error={gt`No connected environment supports GitHub Projects. Update its T3 Code server.`}
+            {board !== null ? (
+              <IterationSelect
+                board={board}
+                value={search.iteration}
+                onChange={(iteration) => update({ iteration })}
               />
-            </WorkspacePageContainer>
-          ) : owner === undefined ? (
-            <EmptyHint>
-              <T>Enter the GitHub organization or user that owns your project.</T>
-            </EmptyHint>
-          ) : boards.error !== null && boards.data === null ? (
-            <WorkspacePageContainer width="expanded">
-              <PullRequestsUnavailableState
-                title={gt`Could not read this owner's projects`}
-                error={boards.error}
-                onRetry={boards.refresh}
-              />
-            </WorkspacePageContainer>
-          ) : number === undefined ? (
-            <EmptyHint>
-              {boards.isPending ? <T>Loading projects…</T> : <T>Choose a project.</T>}
-            </EmptyHint>
-          ) : board === null ? (
-            boardQuery.error !== null && !boardQuery.isPending ? (
+            ) : null}
+          </div>
+
+          <div className="min-h-0 flex-1 overflow-auto">
+            {environmentId === null ? (
               <WorkspacePageContainer width="expanded">
                 <PullRequestsUnavailableState
-                  title={gt`Could not load this project`}
-                  error={boardQuery.error}
-                  onRetry={boardQuery.refresh}
+                  title={gt`GitHub Projects are unavailable`}
+                  error={gt`No connected environment supports GitHub Projects. Update its T3 Code server.`}
                 />
               </WorkspacePageContainer>
-            ) : (
+            ) : owner === undefined ? (
               <EmptyHint>
-                <T>Loading board…</T>
+                <T>Enter the GitHub organization or user that owns your project.</T>
               </EmptyHint>
-            )
-          ) : (
-            <BoardColumns
-              environmentId={environmentId}
-              owner={owner}
-              board={board}
-              iteration={search.iteration}
-            />
-          )}
+            ) : boards.error !== null && boards.data === null ? (
+              <WorkspacePageContainer width="expanded">
+                <PullRequestsUnavailableState
+                  title={gt`Could not read this owner's projects`}
+                  error={boards.error}
+                  onRetry={boards.refresh}
+                />
+              </WorkspacePageContainer>
+            ) : number === undefined ? (
+              <EmptyHint>
+                {boards.isPending ? <T>Loading projects…</T> : <T>Choose a project.</T>}
+              </EmptyHint>
+            ) : board === null ? (
+              boardQuery.error !== null && !boardQuery.isPending ? (
+                <WorkspacePageContainer width="expanded">
+                  <PullRequestsUnavailableState
+                    title={gt`Could not load this project`}
+                    error={boardQuery.error}
+                    onRetry={boardQuery.refresh}
+                  />
+                </WorkspacePageContainer>
+              ) : (
+                <EmptyHint>
+                  <T>Loading board…</T>
+                </EmptyHint>
+              )
+            ) : (
+              <BoardColumns
+                environmentId={environmentId}
+                owner={owner}
+                board={board}
+                iteration={search.iteration}
+                shownSurface={shownSurface}
+                onOpenItem={openItem}
+              />
+            )}
+          </div>
         </div>
+
+        {presence.present &&
+        renderedSurface &&
+        panelEnvironmentId !== null &&
+        rightPanelRef !== null ? (
+          <RightPanelTabs
+            mode="inline"
+            open={rightPanelState.isOpen}
+            keybindings={keybindings}
+            getShortcutContext={getShortcutContext}
+            widthStorageKey="t3code:board-panel-width"
+            defaultWidth={
+              typeof window === "undefined"
+                ? 640
+                : Math.min(640, Math.floor(window.innerWidth * 0.45))
+            }
+            surfaces={presence.value?.surfaces ?? []}
+            environmentId={panelEnvironmentId}
+            activeSurfaceId={renderedSurface.id}
+            pendingSurfaceIds={EMPTY_SET}
+            previewSessions={EMPTY_RECORD}
+            desktopByTabId={EMPTY_RECORD}
+            terminalLabelsById={EMPTY_MAP}
+            onActivate={(surface) =>
+              useRightPanelStore.getState().activateSurface(rightPanelRef, surface.id)
+            }
+            onCloseSurface={(surface) => closeSurfaces([surface])}
+            onCloseSelectedSurfaces={closeSurfaces}
+            onCloseOtherSurfaces={(surface) =>
+              useRightPanelStore.getState().closeOtherSurfaces(rightPanelRef, surface.id)
+            }
+            onCloseSurfacesToRight={(surface) =>
+              useRightPanelStore.getState().closeSurfacesToRight(rightPanelRef, surface.id)
+            }
+            onCloseAllSurfaces={() => useRightPanelStore.getState().closeAllSurfaces(rightPanelRef)}
+            onMoveSurfaces={(surfaceIds, targetId) =>
+              useRightPanelStore.getState().moveSurfaces(rightPanelRef, surfaceIds, targetId)
+            }
+            onCopyFilePath={() => undefined}
+            onAddBrowser={() => undefined}
+            onAddBrowserInProfile={() => undefined}
+            onAddTerminal={() => undefined}
+            onAddDiff={() => undefined}
+            onAddFiles={() => undefined}
+            onAddPullRequest={() => undefined}
+            onAddPullRequests={() => undefined}
+            onAddDevice={() => undefined}
+            browserAvailable={false}
+            terminalAvailable={false}
+            diffAvailable={false}
+            filesAvailable={false}
+            pullRequestAvailable={false}
+            pullRequestsAvailable={false}
+            deviceAvailable={false}
+          >
+            <PullRequestMarkdownPanelContext value={rightPanelRef}>
+              {renderedSurface.kind === "issue" ? (
+                <Suspense fallback={<IssueDetailGhost seed={issueGhost} />}>
+                  <IssueDetailPanel
+                    key={`${panelEnvironmentId}:${renderedSurface.id}`}
+                    environmentId={panelEnvironmentId}
+                    listEntry={issueGhost}
+                    reference={issuePanelReference({
+                      projectId: renderedSurface.projectId as ProjectId,
+                      tracker: renderedSurface.tracker as IssueTrackerKind,
+                      host: renderedSurface.host,
+                      scope: renderedSurface.scope,
+                      key: renderedSurface.key,
+                    })}
+                    onSelectPullRequest={(reference) =>
+                      useRightPanelStore.getState().openPullRequest(rightPanelRef, {
+                        projectId: reference.projectId,
+                        repository: reference.repository,
+                        number: reference.number,
+                        ...(reference.host === undefined ? {} : { host: reference.host }),
+                        environmentId: panelEnvironmentId,
+                      })
+                    }
+                    onSelectIssue={({ host, ...reference }) =>
+                      useRightPanelStore.getState().openIssue(rightPanelRef, {
+                        ...reference,
+                        ...(host === undefined ? {} : { host }),
+                        environmentId: panelEnvironmentId,
+                      })
+                    }
+                  />
+                </Suspense>
+              ) : (
+                <Suspense fallback={<PullRequestDetailGhost />}>
+                  <PullRequestDetailPanel
+                    key={renderedSurface.id}
+                    getShortcutContext={getShortcutContext}
+                    shortcutsEnabled={panelSurface?.id === renderedSurface.id}
+                    environmentId={panelEnvironmentId}
+                    reference={{
+                      projectId: renderedSurface.projectId as ProjectId,
+                      repository: renderedSurface.repository,
+                      number: renderedSurface.number,
+                      ...(renderedSurface.host ? { host: renderedSurface.host } : {}),
+                    }}
+                  />
+                </Suspense>
+              )}
+            </PullRequestMarkdownPanelContext>
+          </RightPanelTabs>
+        ) : null}
       </div>
     </SidebarInset>
   );
@@ -391,11 +614,16 @@ function BoardColumns({
   owner,
   board,
   iteration,
+  shownSurface,
+  onOpenItem,
 }: {
   environmentId: EnvironmentId;
   owner: string;
   board: ProjectBoard;
   iteration: string | undefined;
+  /** The panel tab showing, whose card is highlighted. */
+  shownSurface: RightPanelSurface | null;
+  onOpenItem: (item: ProjectBoardItem, event: MouseEvent) => void;
 }) {
   const gt = useGT();
   const m = useMessages();
@@ -497,6 +725,8 @@ function BoardColumns({
               <BoardCard
                 key={item.id}
                 item={item}
+                shown={boardItemShownBy(item, environmentId, shownSurface)}
+                onOpen={(event) => onOpenItem(item, event)}
                 iterationField={iterationField}
                 onIteration={(iterationId) =>
                   iterationField === null
@@ -586,10 +816,14 @@ function ItemGlyph({ item }: { item: ProjectBoardItem }) {
 
 function BoardCard({
   item,
+  shown,
+  onOpen,
   iterationField,
   onIteration,
 }: {
   item: ProjectBoardItem;
+  shown: boolean;
+  onOpen: (event: MouseEvent) => void;
   iterationField: IterationField | null;
   onIteration: (iterationId: string | null) => void;
 }) {
@@ -598,13 +832,38 @@ function BoardCard({
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: item.id,
   });
+  const cardRef = useRef<HTMLElement | null>(null);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- scrolls the card the panel now shows into view, since the panel narrows the board
+  useEffect(() => {
+    if (shown) cardRef.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [shown]);
   const iterationValue = iterationField === null ? undefined : item.values[iterationField.id];
   const iterationId = iterationValue?._tag === "iteration" ? iterationValue.iterationId : null;
+  const preload =
+    item.kind === "issue"
+      ? preloadIssueDetailPanel
+      : item.kind === "pull-request"
+        ? preloadPullRequestDetailPanel
+        : undefined;
   return (
     <article
-      ref={setNodeRef}
+      ref={(node) => {
+        cardRef.current = node;
+        setNodeRef(node);
+      }}
       {...attributes}
       {...listeners}
+      aria-current={shown ? "true" : undefined}
+      onPointerEnter={preload}
+      onFocus={preload}
+      onClick={(event) => {
+        // dnd-kit swallows the click that ends a drag; the card's own buttons and menus act alone.
+        if (event.button !== 0 || event.defaultPrevented) return;
+        const target = event.target;
+        if (!(target instanceof Element) || !event.currentTarget.contains(target)) return;
+        if (target.closest("button, a") !== null) return;
+        onOpen(event);
+      }}
       style={
         transform === null
           ? undefined
@@ -612,6 +871,7 @@ function BoardCard({
       }
       className={cn(
         "flex cursor-grab flex-col gap-1.5 rounded-md border bg-background p-2 text-sm shadow-xs",
+        shown && "border-primary/60 bg-accent/40",
         isDragging && "z-10 cursor-grabbing shadow-md",
       )}
     >

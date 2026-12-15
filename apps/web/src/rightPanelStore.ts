@@ -156,14 +156,21 @@ export const ISSUES_PANEL_REF = scopeThreadRef(
   ThreadId.make("issues-panel"),
 );
 
+/** The project boards page's shared panel, beside the board's columns. */
+export const BOARDS_PANEL_REF = scopeThreadRef(
+  EnvironmentId.make("boards-panel"),
+  ThreadId.make("boards-panel"),
+);
+
 /**
- * The pull-request, issues and workflows pages' shared panels are session
+ * The pull-request, issues, workflows and boards pages' shared panels are session
  * state: reopening the app should show the list, not last session's tabs and detail fetches.
  */
 const isPullRequestsPanelKey = (threadKey: string) =>
   threadKey.endsWith(":pull-requests-panel") ||
   threadKey.endsWith(":issues-panel") ||
-  threadKey.endsWith(":workflows-panel");
+  threadKey.endsWith(":workflows-panel") ||
+  threadKey.endsWith(":boards-panel");
 
 export interface ThreadRightPanelState {
   isOpen: boolean;
