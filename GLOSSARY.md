@@ -4,6 +4,10 @@ Vocabulary for browsing and managing tracker issues, change requests, and planni
 
 ## Language
 
+**T3 Boards**:
+This fork's own desktop build of T3 Code with project boards added, used in place of the upstream release over the same T3 home and data.
+_Avoid_: T3 Code (Projects), fork app, boards app
+
 **Project board**:
 A planning board hosted on a git forge (such as a GitHub Project) that organizes issues, pull requests, and draft items across status columns and iterations.
 _Avoid_: Kanban workspace, sprint board

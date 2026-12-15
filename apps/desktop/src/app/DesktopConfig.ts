@@ -38,7 +38,7 @@ export const DesktopConfig = Config.all({
   xdgConfigHome: trimmedString("XDG_CONFIG_HOME"),
   xdgDataHome: trimmedString("XDG_DATA_HOME"),
   t3Home: trimmedString("T3CODE_HOME"),
-  // Separate Electron profile, so a second build (e.g. a fork) can run beside the installed app.
+  // Separate Electron profile, for sandboxed checks of a new build only (docs/adr/0001).
   profileDirectory: trimmedString("T3CODE_DESKTOP_PROFILE_DIR"),
   devServerUrl: Config.URL("VITE_DEV_SERVER_URL").pipe(Config.option),
   appUserModelIdOverride: trimmedString("T3CODE_DESKTOP_APP_USER_MODEL_ID"),
