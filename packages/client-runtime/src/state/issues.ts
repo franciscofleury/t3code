@@ -260,6 +260,10 @@ type IssueListRefreshMode = "manual" | "background";
  */
 export function createIssueEnvironmentAtoms<R, E>(
   runtime: Atom.AtomRuntime<EnvironmentRegistry | R, E>,
+  options: {
+    /** After a write that changes what other views show of the issue, such as a board card. */
+    readonly onIssueChanged?: (target: IssueTarget, registry: AtomRegistry.AtomRegistry) => void;
+  } = {},
 ) {
   const commandScheduler = createAtomCommandScheduler();
   const serialPerEnvironment = {
@@ -402,6 +406,10 @@ export function createIssueEnvironmentAtoms<R, E>(
       registry.refresh(detail(target));
       if (input.tracker === "gitlab") registry.refresh(summary(target));
     });
+  const refreshIssue = (target: IssueTarget, registry: AtomRegistry.AtomRegistry) =>
+    refreshDetail(target, registry).pipe(
+      Effect.andThen(Effect.sync(() => options.onIssueChanged?.(target, registry))),
+    );
   const linkedThreadSignals = createLinkedThreadRefreshesAtomFamily(runtime);
   type ListRequest = ReturnType<typeof request<typeof WS_METHODS.issuesList>>;
   const listQuery = createEnvironmentQueryAtomFamily(runtime, {
@@ -504,14 +512,14 @@ export function createIssueEnvironmentAtoms<R, E>(
       tag: WS_METHODS.issuesUpdate,
       scheduler: commandScheduler,
       concurrency: serialPerEnvironment,
-      onSuccess: refreshDetail,
+      onSuccess: refreshIssue,
     }),
     setState: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:issues:set-state",
       tag: WS_METHODS.issuesSetState,
       scheduler: commandScheduler,
       concurrency: serialPerEnvironment,
-      onSuccess: refreshDetail,
+      onSuccess: refreshIssue,
     }),
     react: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:issues:react",

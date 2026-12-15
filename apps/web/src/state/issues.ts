@@ -15,11 +15,16 @@ import { Atom } from "effect/reactivity";
 import { connectionAtomRuntime } from "../connection/runtime";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { environmentPresentations } from "./presentation";
+import { projectBoardEnvironment } from "./projectBoards";
 import { formatEnvironmentQueryError, useEnvironmentQuery } from "./query";
 
 export type { IssueListTarget };
 
-export const issueEnvironment = createIssueEnvironmentAtoms(connectionAtomRuntime);
+export const issueEnvironment = createIssueEnvironmentAtoms(connectionAtomRuntime, {
+  onIssueChanged: ({ environmentId, input }, registry) => {
+    if (input.tracker === "github") projectBoardEnvironment.refreshBoards(registry, environmentId);
+  },
+});
 
 const linkedIssueRef = ({ projectId, tracker, host, scope, key }: ThreadIssueLink) => ({
   projectId,
