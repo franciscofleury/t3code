@@ -132,6 +132,10 @@ export function useIssuesSupported() {
   return useAtomValue(environmentSummaries.issuesSupportedAtom);
 }
 
+export function useProjectBoardsSupported() {
+  return useAtomValue(environmentSummaries.projectBoardsSupportedAtom);
+}
+
 export function useEnvironmentMachines() {
   return useAtomValue(environmentSummaries.machineByIdAtom);
 }

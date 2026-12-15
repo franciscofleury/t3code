@@ -4809,6 +4809,7 @@
   "4d4fa2e9cff279f9": [["label"], " activado"],
   "c3ebf54d06929c29": [["label"], " desactivado"],
   "b1b6544a2908aef6": "Incidencias",
+  "d2487b8765cdf65c": "Boards",
   "883cb1fd1467ce6f": "Uso",
   "a4656c0da1840e7b": [
     "Usar ",
@@ -5760,6 +5761,30 @@
       {
         "one": ["Intentó desvincular ", ["count"], " issue"],
         "other": ["Intentó desvincular ", ["count"], " issues"]
+      }
+    ]
+  ],
+  "8fb4cf7bb6dba9cc": "Listed GitHub Projects",
+  "2e48d878ee17c569": "Tried to list GitHub Projects",
+  "f3ef872134f9a949": "Read a project board",
+  "ebeb6a00d1f3c945": "Tried to read a project board",
+  "18c1cca4fd72df4a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Updated ", ["count"], " project item"],
+        "other": ["Updated ", ["count"], " project items"]
+      }
+    ]
+  ],
+  "c989ebba7b3a9ea4": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to update ", ["count"], " project item"],
+        "other": ["Tried to update ", ["count"], " project items"]
       }
     ]
   ],
@@ -8064,7 +8089,13 @@
   "82aeb2358dc16045": ["Esperando a ", ["groups"]],
   "1bd9dfcadea4c554": ["Ejecutando ", ["groups"]],
   "5caab9cd43475707": ["Esperándote · ", ["kind"]],
-  "ece450a743ee54dc": ["Esperándote · ", { "i": 1, "v": "v" }],
+  "ece450a743ee54dc": [
+    "Esperándote · ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3e1325a7c4923f84": "Te necesita",
   "94d9357656f20c22": ["Esperándote · ", ["tasks"]],
   "d0a56145cb89b208": "Esperando a un subagente",
@@ -13618,7 +13649,14 @@
   "9f93cd2411723c4a": "Mantén pulsado un hilo. Elige «Más» → «Añadir al grupo» o, si ya está agrupado, «Más» → «Grupo». Las bifurcaciones y los hilos iniciados por el agente se añaden automáticamente. Los subagentes quedan aparte.",
   "3842b7c563d94e76": "Mantén pulsado un hilo. En «Más» y luego «Organizar» si aparece, elige «Añadir al grupo» o «Mover al grupo». Las bifurcaciones y los hilos iniciados por el agente se añaden automáticamente. Los subagentes quedan aparte.",
   "47cd1f3aafc890ef": [
-    ["count", "plural", { "one": [["shown"], " hilo"], "other": [["shown"], " hilos"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["shown"], " hilo"],
+        "other": [["shown"], " hilos"]
+      }
+    ]
   ],
   "5ca008b1629ffacb": ["Pull requests: ", ["count"]],
   "3e9a8eef15d24479": "Muestra los hilos del grupo.",

@@ -322,6 +322,7 @@
   "c3ebf54d06929c29": [["label"], " desactivado"],
   "b6bcd5a674924f68": "Pull requests",
   "b1b6544a2908aef6": "Incidencias",
+  "d2487b8765cdf65c": "Boards",
   "883cb1fd1467ce6f": "Uso",
   "a4656c0da1840e7b": [
     "Usar ",
@@ -1283,6 +1284,30 @@
       {
         "one": ["Intentó desvincular ", ["count"], " issue"],
         "other": ["Intentó desvincular ", ["count"], " issues"]
+      }
+    ]
+  ],
+  "8fb4cf7bb6dba9cc": "Listed GitHub Projects",
+  "2e48d878ee17c569": "Tried to list GitHub Projects",
+  "f3ef872134f9a949": "Read a project board",
+  "ebeb6a00d1f3c945": "Tried to read a project board",
+  "18c1cca4fd72df4a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Updated ", ["count"], " project item"],
+        "other": ["Updated ", ["count"], " project items"]
+      }
+    ]
+  ],
+  "c989ebba7b3a9ea4": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to update ", ["count"], " project item"],
+        "other": ["Tried to update ", ["count"], " project items"]
       }
     ]
   ],
@@ -6702,6 +6727,7 @@
   "5e80a98bcdfca4b7": "Abrir carpeta de WSL",
   "62b66356b58cb841": "Abrir pull requests",
   "6e63446be265174c": "Abrir issues",
+  "3dac9022530ae121": "Open project boards",
   "c239ef746faef305": "Usar T3 Code en otra app (MCP)",
   "c4a57796810f295b": "Abrir flujos de trabajo",
   "cb786d50180baabf": "Abrir uso",
@@ -8381,7 +8407,11 @@
           [
             "term",
             "select",
-            { "cr": "solicitud de cambios", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "solicitud de cambios",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ],
         "other": [
@@ -8390,7 +8420,11 @@
           [
             "term",
             "select",
-            { "cr": "solicitudes de cambios", "mr": "merge requests", "other": "pull requests" }
+            {
+              "cr": "solicitudes de cambios",
+              "mr": "merge requests",
+              "other": "pull requests"
+            }
           ]
         ]
       }
@@ -12778,6 +12812,7 @@
   "ceb04aa7bec4922a": "Para cambiar etiquetas se necesita acceso de triaje en este gestor de issues.",
   "d37430d49c7b81e2": "Asignados",
   "6c153c606975ca7d": "Para cambiar asignados se necesita acceso de triaje en este gestor de issues.",
+  "06a90cb28f725f78": "Changing project fields needs write access here.",
   "43fd78982dfdb01f": "Descripción",
   "5409427d66947407": "Editar descripción",
   "0b1272e86761a7d9": "_No se proporcionó ninguna descripción._",
@@ -12789,6 +12824,22 @@
   "54420465784bb1bd": "Cargar comentarios anteriores",
   "a315f1af55e1949b": "No se pudieron cargar los comentarios.",
   "9d82ebf35bfb4043": "Aquí no ha pasado nada todavía.",
+  "06a337e6b92860ac": "The iteration could not be changed",
+  "292f154e61ace605": "GitHub refused it.",
+  "ab34280b62891802": "Iteration",
+  "695cc655983b7f56": "Set iteration",
+  "fa8b82a342f63f95": "Current",
+  "95c4a6e48c03e77b": "Unavailable",
+  "ef53c04cd9e10b9a": "None",
+  "8d9cf540e059a024": "No iteration",
+  "e638aa23f891d857": "GitHub Projects",
+  "ee15f8c72b92f326": "Loading projects…",
+  "6c577c2de5b42a49": "Projects could not be read",
+  "cf679f30775995e4": "No open projects",
+  "6423c37a5a9c5771": "Loading iterations…",
+  "89797d06ed97a338": "Iterations could not be read",
+  "b82d142152f2962f": "This project has no iteration field",
+  "b90f39bdd7f71bd5": "Remove from iteration",
   "72676bb6ee0259c2": "Estado",
   "b41dac24853bef0c": "Participación",
   "5bcb1854d06fdb27": [["hidden"], " ocultos"],
@@ -13512,6 +13563,30 @@
   "02256f26e92f2669": "El nombre de host del certificado no coincide",
   "2e5bc6ed57b6d15a": "El certificado caducó o aún no es válido",
   "b876ee71d05a685c": "Demasiadas redirecciones",
+  "c950a719e994580d": "The card could not be moved",
+  "84b2348cc7b1f0fd": "Boards breadcrumb",
+  "a624afcf13c52e4d": "Refresh board",
+  "3ef6e7c696841260": "Organization or user",
+  "acd01d253baa4eb6": "Organizations from your projects",
+  "5d45b567e6eaa5a2": "GitHub Projects are unavailable",
+  "64183a04da643bc4": "No connected environment supports GitHub Projects. Update its T3 Code server.",
+  "389031a99a66f8d0": "Could not read this owner's projects",
+  "890b0f016f135da4": "Could not load this project",
+  "eee3d86a7413881b": "All iterations",
+  "bbf82d0b879a1bf0": "To pick up a card, press Space or Enter. Use the arrow keys to move it to another column, Space or Enter to drop it, and Escape to cancel.",
+  "9c774c025c34022c": "Untitled",
+  "6d0334d0132d41df": "Move to another iteration",
+  "03ec711b0bd99f32": "Open on GitHub",
+  "23f0fab9c0666e2b": "Boards",
+  "325a8e56a6df900e": "Open",
+  "f5a6cad90853c50d": "From your projects",
+  "c82b0bd747e5e823": "Enter the GitHub organization or user that owns your project.",
+  "8f9518da916c46bb": "Choose a project.",
+  "280d236ac1c43321": "Loading board…",
+  "4712231464219922": "All iterations",
+  "a31327e62f97a98c": "This project has no single-select field to use as board columns.",
+  "e4e66c2dc2e6e92d": "This project has more items than the board shows.",
+  "5077f2559db0ee91": "No status",
   "38227f5b6b4c543f": "Abrir este prompt",
   "167cf684e9d85641": "Se abre como borrador. No se ejecuta nada hasta que pulses Enviar.",
   "7c0f0bd5e505a698": "Abrir este hilo",
@@ -13589,7 +13664,17 @@
   "ec4bf0bce12d6b9c": "Vinculando...",
   "3e42814d5a07cf27": "Vincular",
   "2fa87a620c5db1e0": "Vincular pull request",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " quiere fusionar en ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " quiere fusionar en ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "No se pudo guardar el acceso de los mantenedores",
   "0132728080519974": [
     "No se pudo copiar el enlace de la ",
@@ -15239,7 +15324,14 @@
   "90084d8fffa782d8": "Vinculada por ti",
   "d7ed527e069220cf": "Creada desde este hilo",
   "8f6d43742110dd63": "Vinculada por el agente",
-  "a3d03da7c8b9912e": ["vinculada", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "vinculada",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Encontrada en la pila",
   "edd5611a96a67013": "Descartada",
   "3d6039f3e56f6448": "Esperando el estado del host",
@@ -15272,10 +15364,24 @@
   "5f029a6440de2840": "Elementos vinculados no disponibles",
   "f4c3f09d10b451b3": "El entorno del hilo no está disponible.",
   "d2645d42c8609ac7": [
-    ["count", "plural", { "one": [["count"], " vinculada"], "other": [["count"], " vinculadas"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " vinculada"],
+        "other": [["count"], " vinculadas"]
+      }
+    ]
   ],
   "5b244ccb8a5d771e": [
-    ["count", "plural", { "one": [["count"], " abierta"], "other": [["count"], " abiertas"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " abierta"],
+        "other": [["count"], " abiertas"]
+      }
+    ]
   ],
   "106c1bf3308a8c33": "Siguiendo: el agente se activa cuando terminan las comprobaciones, alguien comenta o la rama tiene conflictos",
   "15a560968264b0ed": "Abrir",
@@ -15964,7 +16070,16 @@
   "e05df18a60c4310e": "Política compartida",
   "1a242d5421628927": "Controla si el trabajo en segundo plano puede ejecutarse cuando vence un intervalo suscrito.",
   "77fdf9a4e5c0285d": "Actualiza en segundo plano el estado de las ramas remotas.",
-  "f611fca39aa67e8f": [["count", "plural", { "one": "segundo", "other": "segundos" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "segundo",
+        "other": "segundos"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "Intervalo de estado de los proveedores",
   "bae66b38e31db722": "Actualiza la disponibilidad, las versiones y el estado de autenticación de los proveedores. Las actualizaciones del catálogo de modelos siguen a las comprobaciones de actualización de proveedores.",
   "4105164e21ea3baf": "Monitor de energía del host",

@@ -330,6 +330,7 @@
   "c3ebf54d06929c29": [["label"], " désactivé"],
   "b6bcd5a674924f68": "Pull requests",
   "b1b6544a2908aef6": "Tickets",
+  "d2487b8765cdf65c": "Boards",
   "883cb1fd1467ce6f": "Utilisation",
   "a4656c0da1840e7b": [
     ["names"],
@@ -1288,6 +1289,30 @@
       {
         "one": ["Tentative de dissociation de ", ["count"], " ticket"],
         "other": ["Tentative de dissociation de ", ["count"], " tickets"]
+      }
+    ]
+  ],
+  "8fb4cf7bb6dba9cc": "Listed GitHub Projects",
+  "2e48d878ee17c569": "Tried to list GitHub Projects",
+  "f3ef872134f9a949": "Read a project board",
+  "ebeb6a00d1f3c945": "Tried to read a project board",
+  "18c1cca4fd72df4a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Updated ", ["count"], " project item"],
+        "other": ["Updated ", ["count"], " project items"]
+      }
+    ]
+  ],
+  "c989ebba7b3a9ea4": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to update ", ["count"], " project item"],
+        "other": ["Tried to update ", ["count"], " project items"]
       }
     ]
   ],
@@ -6750,6 +6775,7 @@
   "5e80a98bcdfca4b7": "Ouvrir un dossier WSL",
   "62b66356b58cb841": "Ouvrir les pull requests",
   "6e63446be265174c": "Ouvrir les tickets",
+  "3dac9022530ae121": "Open project boards",
   "c239ef746faef305": "Utiliser T3 Code dans une autre app (MCP)",
   "c4a57796810f295b": "Ouvrir les workflows",
   "cb786d50180baabf": "Ouvrir l’utilisation",
@@ -8428,7 +8454,11 @@
           [
             "term",
             "select",
-            { "cr": "demande de modification", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "demande de modification",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ],
         "other": [
@@ -8437,7 +8467,11 @@
           [
             "term",
             "select",
-            { "cr": "demandes de modification", "mr": "merge requests", "other": "pull requests" }
+            {
+              "cr": "demandes de modification",
+              "mr": "merge requests",
+              "other": "pull requests"
+            }
           ]
         ]
       }
@@ -12858,6 +12892,7 @@
   "ceb04aa7bec4922a": "La modification des libellés nécessite un accès de triage sur ce gestionnaire de tickets.",
   "d37430d49c7b81e2": "Assignés",
   "6c153c606975ca7d": "La modification des assignés nécessite un accès de triage sur ce gestionnaire de tickets.",
+  "06a90cb28f725f78": "Changing project fields needs write access here.",
   "43fd78982dfdb01f": "Description",
   "5409427d66947407": "Modifier la description",
   "0b1272e86761a7d9": "_Aucune description fournie._",
@@ -12869,6 +12904,22 @@
   "54420465784bb1bd": "Charger les commentaires plus anciens",
   "a315f1af55e1949b": "Impossible de charger les commentaires.",
   "9d82ebf35bfb4043": "Rien ne s’est encore passé ici.",
+  "06a337e6b92860ac": "The iteration could not be changed",
+  "292f154e61ace605": "GitHub refused it.",
+  "ab34280b62891802": "Iteration",
+  "695cc655983b7f56": "Set iteration",
+  "fa8b82a342f63f95": "Current",
+  "95c4a6e48c03e77b": "Unavailable",
+  "ef53c04cd9e10b9a": "None",
+  "8d9cf540e059a024": "No iteration",
+  "e638aa23f891d857": "GitHub Projects",
+  "ee15f8c72b92f326": "Loading projects…",
+  "6c577c2de5b42a49": "Projects could not be read",
+  "cf679f30775995e4": "No open projects",
+  "6423c37a5a9c5771": "Loading iterations…",
+  "89797d06ed97a338": "Iterations could not be read",
+  "b82d142152f2962f": "This project has no iteration field",
+  "b90f39bdd7f71bd5": "Remove from iteration",
   "72676bb6ee0259c2": "État",
   "b41dac24853bef0c": "Participation",
   "5bcb1854d06fdb27": [["hidden"], " masqués"],
@@ -13584,6 +13635,30 @@
   "02256f26e92f2669": "Le nom d’hôte du certificat ne correspond pas",
   "2e5bc6ed57b6d15a": "Le certificat a expiré ou n’est pas encore valide",
   "b876ee71d05a685c": "Trop de redirections",
+  "c950a719e994580d": "The card could not be moved",
+  "84b2348cc7b1f0fd": "Boards breadcrumb",
+  "a624afcf13c52e4d": "Refresh board",
+  "3ef6e7c696841260": "Organization or user",
+  "acd01d253baa4eb6": "Organizations from your projects",
+  "5d45b567e6eaa5a2": "GitHub Projects are unavailable",
+  "64183a04da643bc4": "No connected environment supports GitHub Projects. Update its T3 Code server.",
+  "389031a99a66f8d0": "Could not read this owner's projects",
+  "890b0f016f135da4": "Could not load this project",
+  "eee3d86a7413881b": "All iterations",
+  "bbf82d0b879a1bf0": "To pick up a card, press Space or Enter. Use the arrow keys to move it to another column, Space or Enter to drop it, and Escape to cancel.",
+  "9c774c025c34022c": "Untitled",
+  "6d0334d0132d41df": "Move to another iteration",
+  "03ec711b0bd99f32": "Open on GitHub",
+  "23f0fab9c0666e2b": "Boards",
+  "325a8e56a6df900e": "Open",
+  "f5a6cad90853c50d": "From your projects",
+  "c82b0bd747e5e823": "Enter the GitHub organization or user that owns your project.",
+  "8f9518da916c46bb": "Choose a project.",
+  "280d236ac1c43321": "Loading board…",
+  "4712231464219922": "All iterations",
+  "a31327e62f97a98c": "This project has no single-select field to use as board columns.",
+  "e4e66c2dc2e6e92d": "This project has more items than the board shows.",
+  "5077f2559db0ee91": "No status",
   "38227f5b6b4c543f": "Ouvrir ce prompt",
   "167cf684e9d85641": "Il s’ouvre en brouillon. Rien ne s’exécute tant que vous n’appuyez pas sur Envoyer.",
   "7c0f0bd5e505a698": "Ouvrir ce fil",
@@ -13665,7 +13740,17 @@
   "ec4bf0bce12d6b9c": "Association...",
   "3e42814d5a07cf27": "Associer",
   "2fa87a620c5db1e0": "Associer une pull request",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " veut fusionner dans ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " veut fusionner dans ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "Impossible d’enregistrer l’accès des mainteneurs",
   "0132728080519974": [
     "Impossible de copier le lien de la ",
@@ -15317,7 +15402,14 @@
   "90084d8fffa782d8": "Associée par vous",
   "d7ed527e069220cf": "Créée depuis ce fil",
   "8f6d43742110dd63": "Associée par l’agent",
-  "a3d03da7c8b9912e": ["associée", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "associée",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Trouvée dans la pile",
   "edd5611a96a67013": "Écartée",
   "3d6039f3e56f6448": "En attente de l’état de l’hôte",
@@ -15350,10 +15442,24 @@
   "5f029a6440de2840": "Éléments associés indisponibles",
   "f4c3f09d10b451b3": "L’environnement du fil n’est pas disponible.",
   "d2645d42c8609ac7": [
-    ["count", "plural", { "one": [["count"], " associée"], "other": [["count"], " associées"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " associée"],
+        "other": [["count"], " associées"]
+      }
+    ]
   ],
   "5b244ccb8a5d771e": [
-    ["count", "plural", { "one": [["count"], " ouverte"], "other": [["count"], " ouvertes"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " ouverte"],
+        "other": [["count"], " ouvertes"]
+      }
+    ]
   ],
   "106c1bf3308a8c33": "Surveillance : l’agent se réveille quand les checks se terminent, que quelqu’un commente ou que la branche entre en conflit",
   "15a560968264b0ed": "Ouvrir",
@@ -16045,7 +16151,16 @@
   "e05df18a60c4310e": "Politique partagée",
   "1a242d5421628927": "Détermine si le travail en arrière-plan peut s’exécuter après le déclenchement d’un intervalle abonné.",
   "77fdf9a4e5c0285d": "Actualiser l’état des branches distantes en arrière-plan.",
-  "f611fca39aa67e8f": [["count", "plural", { "one": "seconde", "other": "secondes" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "seconde",
+        "other": "secondes"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "Intervalle de santé des fournisseurs",
   "bae66b38e31db722": "Actualise la disponibilité, les versions et l’état d’authentification des fournisseurs. Les mises à jour du catalogue de modèles suivent les vérifications de mise à jour des fournisseurs.",
   "4105164e21ea3baf": "Moniteur d’alimentation de l’hôte",

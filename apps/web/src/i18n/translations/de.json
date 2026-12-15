@@ -330,6 +330,7 @@
   "c3ebf54d06929c29": [["label"], " aus"],
   "b6bcd5a674924f68": "Pull Requests",
   "b1b6544a2908aef6": "Issues",
+  "d2487b8765cdf65c": "Boards",
   "883cb1fd1467ce6f": "Nutzung",
   "a4656c0da1840e7b": [
     ["names"],
@@ -1288,6 +1289,30 @@
       {
         "one": ["Versucht, die Verknüpfung von ", ["count"], " Issue aufzuheben"],
         "other": ["Versucht, die Verknüpfung von ", ["count"], " Issues aufzuheben"]
+      }
+    ]
+  ],
+  "8fb4cf7bb6dba9cc": "Listed GitHub Projects",
+  "2e48d878ee17c569": "Tried to list GitHub Projects",
+  "f3ef872134f9a949": "Read a project board",
+  "ebeb6a00d1f3c945": "Tried to read a project board",
+  "18c1cca4fd72df4a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Updated ", ["count"], " project item"],
+        "other": ["Updated ", ["count"], " project items"]
+      }
+    ]
+  ],
+  "c989ebba7b3a9ea4": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to update ", ["count"], " project item"],
+        "other": ["Tried to update ", ["count"], " project items"]
       }
     ]
   ],
@@ -6776,6 +6801,7 @@
   "5e80a98bcdfca4b7": "WSL-Ordner öffnen",
   "62b66356b58cb841": "Pull Requests öffnen",
   "6e63446be265174c": "Issues öffnen",
+  "3dac9022530ae121": "Open project boards",
   "c239ef746faef305": "T3 Code in einer anderen App verwenden (MCP)",
   "c4a57796810f295b": "Workflows öffnen",
   "cb786d50180baabf": "Nutzung öffnen",
@@ -12917,6 +12943,7 @@
   "ceb04aa7bec4922a": "Zum Ändern von Labels ist Triage-Zugriff auf diesen Tracker nötig.",
   "d37430d49c7b81e2": "Zugewiesene Personen",
   "6c153c606975ca7d": "Zum Ändern zugewiesener Personen ist Triage-Zugriff auf diesen Tracker nötig.",
+  "06a90cb28f725f78": "Changing project fields needs write access here.",
   "43fd78982dfdb01f": "Beschreibung",
   "5409427d66947407": "Beschreibung bearbeiten",
   "0b1272e86761a7d9": "_Keine Beschreibung angegeben._",
@@ -12928,6 +12955,22 @@
   "54420465784bb1bd": "Ältere Kommentare laden",
   "a315f1af55e1949b": "Kommentare konnten nicht geladen werden.",
   "9d82ebf35bfb4043": "Hier ist noch nichts passiert.",
+  "06a337e6b92860ac": "The iteration could not be changed",
+  "292f154e61ace605": "GitHub refused it.",
+  "ab34280b62891802": "Iteration",
+  "695cc655983b7f56": "Set iteration",
+  "fa8b82a342f63f95": "Current",
+  "95c4a6e48c03e77b": "Unavailable",
+  "ef53c04cd9e10b9a": "None",
+  "8d9cf540e059a024": "No iteration",
+  "e638aa23f891d857": "GitHub Projects",
+  "ee15f8c72b92f326": "Loading projects…",
+  "6c577c2de5b42a49": "Projects could not be read",
+  "cf679f30775995e4": "No open projects",
+  "6423c37a5a9c5771": "Loading iterations…",
+  "89797d06ed97a338": "Iterations could not be read",
+  "b82d142152f2962f": "This project has no iteration field",
+  "b90f39bdd7f71bd5": "Remove from iteration",
   "72676bb6ee0259c2": "Status",
   "b41dac24853bef0c": "Beteiligung",
   "5bcb1854d06fdb27": [["hidden"], " ausgeblendet"],
@@ -13657,6 +13700,30 @@
   "02256f26e92f2669": "Hostname des Zertifikats stimmt nicht überein",
   "2e5bc6ed57b6d15a": "Das Zertifikat ist abgelaufen oder noch nicht gültig",
   "b876ee71d05a685c": "Zu viele Weiterleitungen",
+  "c950a719e994580d": "The card could not be moved",
+  "84b2348cc7b1f0fd": "Boards breadcrumb",
+  "a624afcf13c52e4d": "Refresh board",
+  "3ef6e7c696841260": "Organization or user",
+  "acd01d253baa4eb6": "Organizations from your projects",
+  "5d45b567e6eaa5a2": "GitHub Projects are unavailable",
+  "64183a04da643bc4": "No connected environment supports GitHub Projects. Update its T3 Code server.",
+  "389031a99a66f8d0": "Could not read this owner's projects",
+  "890b0f016f135da4": "Could not load this project",
+  "eee3d86a7413881b": "All iterations",
+  "bbf82d0b879a1bf0": "To pick up a card, press Space or Enter. Use the arrow keys to move it to another column, Space or Enter to drop it, and Escape to cancel.",
+  "9c774c025c34022c": "Untitled",
+  "6d0334d0132d41df": "Move to another iteration",
+  "03ec711b0bd99f32": "Open on GitHub",
+  "23f0fab9c0666e2b": "Boards",
+  "325a8e56a6df900e": "Open",
+  "f5a6cad90853c50d": "From your projects",
+  "c82b0bd747e5e823": "Enter the GitHub organization or user that owns your project.",
+  "8f9518da916c46bb": "Choose a project.",
+  "280d236ac1c43321": "Loading board…",
+  "4712231464219922": "All iterations",
+  "a31327e62f97a98c": "This project has no single-select field to use as board columns.",
+  "e4e66c2dc2e6e92d": "This project has more items than the board shows.",
+  "5077f2559db0ee91": "No status",
   "38227f5b6b4c543f": "Diesen Prompt öffnen",
   "167cf684e9d85641": "Er öffnet sich als Entwurf. Nichts läuft, bevor du auf Senden drückst.",
   "7c0f0bd5e505a698": "Diesen Thread öffnen",
@@ -13738,7 +13805,17 @@
   "ec4bf0bce12d6b9c": "Wird verknüpft...",
   "3e42814d5a07cf27": "Verknüpfen",
   "2fa87a620c5db1e0": "Pull Request verknüpfen",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " möchte mergen in ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " möchte mergen in ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "Maintainer-Zugriff konnte nicht gespeichert werden",
   "0132728080519974": [
     [
@@ -15310,7 +15387,14 @@
   "90084d8fffa782d8": "Von dir verknüpft",
   "d7ed527e069220cf": "Aus diesem Thread erstellt",
   "8f6d43742110dd63": "Vom Agenten verknüpft",
-  "a3d03da7c8b9912e": ["verknüpft", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "verknüpft",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Im Stack gefunden",
   "edd5611a96a67013": "Verworfen",
   "3d6039f3e56f6448": "Warte auf Status des Hosts",
@@ -15339,10 +15423,24 @@
   "5f029a6440de2840": "Verknüpfte Elemente nicht verfügbar",
   "f4c3f09d10b451b3": "Die Umgebung des Threads ist nicht verfügbar.",
   "d2645d42c8609ac7": [
-    ["count", "plural", { "one": [["count"], " verknüpft"], "other": [["count"], " verknüpft"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " verknüpft"],
+        "other": [["count"], " verknüpft"]
+      }
+    ]
   ],
   "5b244ccb8a5d771e": [
-    ["count", "plural", { "one": [["count"], " offen"], "other": [["count"], " offen"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " offen"],
+        "other": [["count"], " offen"]
+      }
+    ]
   ],
   "106c1bf3308a8c33": "Beobachtet: Der Agent wird geweckt, wenn Checks fertig sind, jemand kommentiert oder der Branch Konflikte hat",
   "15a560968264b0ed": "Öffnen",
@@ -16038,7 +16136,16 @@
   "e05df18a60c4310e": "Gemeinsame Richtlinie",
   "1a242d5421628927": "Steuert, ob Hintergrundarbeit laufen darf, nachdem ein abonniertes Intervall ausgelöst wurde.",
   "77fdf9a4e5c0285d": "Status der Remote-Branches im Hintergrund aktualisieren.",
-  "f611fca39aa67e8f": [["count", "plural", { "one": "Sekunde", "other": "Sekunden" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "Sekunde",
+        "other": "Sekunden"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "Intervall für Anbieterzustand",
   "bae66b38e31db722": "Verfügbarkeit, Versionen und Anmeldestatus der Anbieter aktualisieren. Aktualisierungen des Modellkatalogs folgen den Update-Prüfungen der Anbieter.",
   "4105164e21ea3baf": "Energiemonitor des Hosts",

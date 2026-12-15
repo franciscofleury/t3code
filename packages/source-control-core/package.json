@@ -58,6 +58,10 @@
     "./server/SourceControlRateLimit": {
       "types": "./src/server/SourceControlRateLimit.ts",
       "import": "./src/server/SourceControlRateLimit.ts"
+    },
+    "./server/ProjectBoard": {
+      "types": "./src/server/ProjectBoard.ts",
+      "import": "./src/server/ProjectBoard.ts"
     }
   },
   "scripts": {

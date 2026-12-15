@@ -82,6 +82,7 @@ import {
 } from "../pullRequest/pullRequestPresentation";
 import { IssueCommentComposer } from "./IssueCommentComposer";
 import { IssueDetailGhost } from "./IssueDetailGhost";
+import { IssueIterationRow } from "./IssueIterationRow";
 import { IssueThreadLinks } from "./IssueThreadLinks";
 import { WorkflowRunsAbout } from "../workflows/WorkflowRunsAbout";
 import { ReactionBar } from "../pullRequest/PullRequestReactions";
@@ -934,6 +935,18 @@ export function IssueDetailPanel({
               ) : null}
             </span>
           </PullRequestMetaRow>
+          {detail.tracker === "github" && /^[1-9]\d*$/.test(detail.key) ? (
+            <IssueIterationRow
+              issue={{
+                environmentId,
+                host: reference.host,
+                repository: detail.scope,
+                number: Number(detail.key),
+              }}
+              allowed={canWrite === true}
+              disabledReason={blocked ?? gt`Changing project fields needs write access here.`}
+            />
+          ) : null}
         </div>
 
         {detail.linkedPullRequests.length > 0 ? (

@@ -248,6 +248,16 @@ import {
   ThreadIssueKey,
 } from "./issue.ts";
 import {
+  ProjectBoard,
+  ProjectBoardGetInput,
+  ProjectBoardListInput,
+  ProjectBoardMembership,
+  ProjectBoardMembershipInput,
+  ProjectBoardSummary,
+  ProjectBoardUpdateItemInput,
+  ProjectBoardUpdateItemResult,
+} from "./projectBoard.ts";
+import {
   GuestShareCreateError,
   GuestShareCreateInput,
   GuestShareCreateResult,
@@ -759,6 +769,10 @@ export const WS_METHODS = {
   issuesSetState: "issues.setState",
   issuesReact: "issues.react",
   issuesLinkedThreads: "issues.linkedThreads",
+  projectBoardsList: "projectBoards.list",
+  projectBoardsGet: "projectBoards.get",
+  projectBoardsMemberships: "projectBoards.memberships",
+  projectBoardsUpdateItem: "projectBoards.updateItem",
   issueTrackersList: "issueTrackers.list",
   issueTrackersConnect: "issueTrackers.connect",
   issueTrackersBindProject: "issueTrackers.bindProject",
@@ -1647,6 +1661,30 @@ const WsIssuesUpdateRpc = Rpc.make(WS_METHODS.issuesUpdate, {
 const WsIssuesSetStateRpc = Rpc.make(WS_METHODS.issuesSetState, {
   payload: IssueSetStateInput,
   success: Schema.Void,
+  error: IssueRpcError,
+});
+
+const WsProjectBoardsListRpc = Rpc.make(WS_METHODS.projectBoardsList, {
+  payload: ProjectBoardListInput,
+  success: Schema.Array(ProjectBoardSummary),
+  error: IssueRpcError,
+});
+
+const WsProjectBoardsGetRpc = Rpc.make(WS_METHODS.projectBoardsGet, {
+  payload: ProjectBoardGetInput,
+  success: ProjectBoard,
+  error: IssueRpcError,
+});
+
+const WsProjectBoardsMembershipsRpc = Rpc.make(WS_METHODS.projectBoardsMemberships, {
+  payload: ProjectBoardMembershipInput,
+  success: Schema.Array(ProjectBoardMembership),
+  error: IssueRpcError,
+});
+
+const WsProjectBoardsUpdateItemRpc = Rpc.make(WS_METHODS.projectBoardsUpdateItem, {
+  payload: ProjectBoardUpdateItemInput,
+  success: ProjectBoardUpdateItemResult,
   error: IssueRpcError,
 });
 
@@ -2717,6 +2755,10 @@ export const WsRpcGroup = RpcGroup.make(
   WsIssuesCommentRpc,
   WsIssuesUpdateRpc,
   WsIssuesSetStateRpc,
+  WsProjectBoardsListRpc,
+  WsProjectBoardsGetRpc,
+  WsProjectBoardsMembershipsRpc,
+  WsProjectBoardsUpdateItemRpc,
   WsIssuesReactRpc,
   WsIssueTrackersListRpc,
   WsIssueTrackersConnectRpc,

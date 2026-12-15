@@ -8,6 +8,9 @@ import {
   IssueUnavailableError,
   McpCapabilityUnavailableError,
   OrchestratorMcpFailure,
+  PositiveInt,
+  ProjectBoardSummary,
+  ProjectBoardUpdateItemResult,
   ProjectId,
   ThreadId,
   ThreadIssueLinkSource,
@@ -388,6 +391,117 @@ const ListThreadIssuesTool = Tool.make("list_thread_issues", {
   .annotate(Tool.Idempotent, true)
   .annotate(Tool.OpenWorld, false);
 
+const BoardInput = {
+  owner: TrimmedNonEmptyString.annotate({
+    description: "GitHub organization or user login that owns the project.",
+  }),
+  number: PositiveInt.annotate({ description: "The project's number, from its URL." }),
+  host: Schema.optional(
+    TrimmedNonEmptyString.annotate({ description: "GitHub Enterprise host. Omit for github.com." }),
+  ),
+};
+
+const ListProjectBoardsTool = Tool.make("list_project_boards", {
+  description: "List the GitHub Projects an organization or user owns, newest activity first.",
+  parameters: Schema.Struct({
+    owner: BoardInput.owner,
+    host: BoardInput.host,
+  }),
+  success: Schema.Array(ProjectBoardSummary),
+  failure: IssueToolError,
+  dependencies,
+})
+  .annotate(Tool.Title, "List GitHub Projects")
+  .annotate(Tool.Readonly, true)
+  .annotate(Tool.Destructive, false)
+  .annotate(Tool.Idempotent, true)
+  .annotate(Tool.OpenWorld, true);
+
+export const ProjectBoardItemRow = Schema.Struct({
+  itemId: Schema.String,
+  kind: Schema.String,
+  title: Schema.String,
+  url: Schema.optional(Schema.String),
+  state: Schema.optional(Schema.String),
+  assignees: Schema.Array(Schema.String),
+  /** Field name to value: option name, iteration title, text, number or date. */
+  fields: Schema.Record(Schema.String, Schema.Union([Schema.String, Schema.Number])),
+});
+
+export const ReadProjectBoardResult = Schema.Struct({
+  title: Schema.String,
+  url: Schema.String,
+  fields: Schema.Array(
+    Schema.Struct({
+      name: Schema.String,
+      kind: Schema.String,
+      /** Options of a single-select field, or the open iterations of an iteration field. */
+      values: Schema.optional(Schema.Array(Schema.String)),
+      currentIteration: Schema.optional(Schema.String),
+    }),
+  ),
+  items: Schema.Array(ProjectBoardItemRow),
+  totalItems: Schema.Number,
+  truncated: Schema.Boolean,
+});
+export type ReadProjectBoardResult = typeof ReadProjectBoardResult.Type;
+
+const ReadProjectBoardTool = Tool.make("read_project_board", {
+  description:
+    "Read a GitHub Project board: its fields (Status, Iteration and the like with their options) and its items with their values. Filter to one iteration or field value to see a sprint board.",
+  parameters: Schema.Struct({
+    ...BoardInput,
+    iteration: Schema.optional(
+      TrimmedNonEmptyString.annotate({
+        description: "Keep items in this iteration: its title, @current or @next.",
+      }),
+    ),
+    where: Schema.optional(
+      Schema.Record(TrimmedNonEmptyString, TrimmedNonEmptyString).annotate({
+        description:
+          'Keep items whose fields have these values, such as {"Status": "In progress"}.',
+      }),
+    ),
+  }),
+  success: ReadProjectBoardResult,
+  failure: IssueToolError,
+  dependencies,
+})
+  .annotate(Tool.Title, "Read GitHub Project board")
+  .annotate(Tool.Readonly, true)
+  .annotate(Tool.Destructive, false)
+  .annotate(Tool.Idempotent, true)
+  .annotate(Tool.OpenWorld, true);
+
+const UpdateProjectItemTool = Tool.make("update_project_item", {
+  description:
+    "Set fields of an item on a GitHub Project, such as its Status or Iteration. Name the item by itemId from read_project_board, or by an issue or pull request URL, which is added to the project first when missing.",
+  parameters: Schema.Struct({
+    ...BoardInput,
+    itemId: Schema.optional(
+      TrimmedNonEmptyString.annotate({ description: "From read_project_board." }),
+    ),
+    url: Schema.optional(
+      TrimmedNonEmptyString.annotate({ description: "An issue or pull request URL." }),
+    ),
+    fields: Schema.Record(
+      TrimmedNonEmptyString,
+      Schema.NullOr(Schema.Union([Schema.String, Schema.Number])),
+    ).annotate({
+      description:
+        "Field name to new value: an option name, an iteration title (or @current, @next), text, a number or a YYYY-MM-DD date. null clears it. Pass {} to only add the item.",
+    }),
+  }),
+  success: ProjectBoardUpdateItemResult,
+  failure: IssueToolError,
+  dependencies,
+})
+  .annotate(Tool.Title, "Update GitHub Project item")
+  .annotate(Tool.Readonly, false)
+  .annotate(Tool.Destructive, false)
+  .annotate(Tool.Idempotent, true)
+  .annotate(Tool.OpenWorld, true);
+
 export const IssuesToolkit = Toolkit.make(
   ListIssuesTool,
   ReadIssueTool,
@@ -397,4 +511,7 @@ export const IssuesToolkit = Toolkit.make(
   LinkIssueTool,
   UnlinkIssueTool,
   ListThreadIssuesTool,
+  ListProjectBoardsTool,
+  ReadProjectBoardTool,
+  UpdateProjectItemTool,
 );

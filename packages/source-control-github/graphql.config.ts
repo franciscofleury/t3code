@@ -10,5 +10,7 @@ export default defineConfig({
     GitRefname: "effect/Schema#String",
     // Preserve GitHub's strings for comparison with other reads.
     DateTime: "effect/Schema#String",
+    // Projects iteration starts and date fields, as `YYYY-MM-DD`.
+    Date: "effect/Schema#String",
   },
 });

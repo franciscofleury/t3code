@@ -1,0 +1,280 @@
+fragment ProjectBoardRow on ProjectV2 {
+  id
+  number
+  title
+  url
+  closed
+  owner {
+    ... on Organization {
+      login
+    }
+    ... on User {
+      login
+    }
+  }
+}
+
+fragment ProjectBoardFields on ProjectV2 {
+  fields(first: 50) {
+    nodes {
+      ... on ProjectV2Field {
+        id
+        name
+        dataType
+      }
+      ... on ProjectV2SingleSelectField {
+        id
+        name
+        dataType
+        options {
+          id
+          name
+          color
+        }
+      }
+      ... on ProjectV2IterationField {
+        id
+        name
+        dataType
+        configuration {
+          iterations {
+            id
+            title
+            startDate
+            duration
+          }
+          completedIterations {
+            id
+            title
+            startDate
+            duration
+          }
+        }
+      }
+    }
+  }
+}
+
+fragment ProjectBoardFieldValues on ProjectV2Item {
+  fieldValues(first: 30) {
+    nodes {
+      ... on ProjectV2ItemFieldSingleSelectValue {
+        optionId
+        field {
+          ... on ProjectV2FieldCommon {
+            id
+          }
+        }
+      }
+      ... on ProjectV2ItemFieldIterationValue {
+        iterationId
+        field {
+          ... on ProjectV2FieldCommon {
+            id
+          }
+        }
+      }
+      ... on ProjectV2ItemFieldTextValue {
+        text
+        field {
+          ... on ProjectV2FieldCommon {
+            id
+          }
+        }
+      }
+      ... on ProjectV2ItemFieldNumberValue {
+        number
+        field {
+          ... on ProjectV2FieldCommon {
+            id
+          }
+        }
+      }
+      ... on ProjectV2ItemFieldDateValue {
+        date
+        field {
+          ... on ProjectV2FieldCommon {
+            id
+          }
+        }
+      }
+    }
+  }
+}
+
+query ProjectBoardList($login: String!, $rows: Int!) {
+  repositoryOwner(login: $login) {
+    ... on Organization {
+      projectsV2(first: $rows, orderBy: { field: UPDATED_AT, direction: DESC }) {
+        nodes {
+          ...ProjectBoardRow
+        }
+      }
+    }
+    ... on User {
+      projectsV2(first: $rows, orderBy: { field: UPDATED_AT, direction: DESC }) {
+        nodes {
+          ...ProjectBoardRow
+        }
+      }
+    }
+  }
+}
+
+query ProjectBoardItems($login: String!, $number: Int!, $cursor: String, $rows: Int!) {
+  repositoryOwner(login: $login) {
+    ... on Organization {
+      projectV2(number: $number) {
+        ...ProjectBoardRow
+        ...ProjectBoardFields
+        items(first: $rows, after: $cursor) {
+          pageInfo {
+            hasNextPage
+            endCursor
+          }
+          nodes {
+            ...ProjectBoardItem
+          }
+        }
+      }
+    }
+    ... on User {
+      projectV2(number: $number) {
+        ...ProjectBoardRow
+        ...ProjectBoardFields
+        items(first: $rows, after: $cursor) {
+          pageInfo {
+            hasNextPage
+            endCursor
+          }
+          nodes {
+            ...ProjectBoardItem
+          }
+        }
+      }
+    }
+  }
+}
+
+fragment ProjectBoardItem on ProjectV2Item {
+  id
+  type
+  ...ProjectBoardFieldValues
+  content {
+    ... on Issue {
+      number
+      title
+      url
+      state
+      repository {
+        nameWithOwner
+      }
+      assignees(first: 10) {
+        nodes {
+          login
+          avatarUrl
+        }
+      }
+      labels(first: 10) {
+        nodes {
+          name
+          color
+        }
+      }
+    }
+    ... on PullRequest {
+      number
+      title
+      url
+      pullRequestState: state
+      repository {
+        nameWithOwner
+      }
+      assignees(first: 10) {
+        nodes {
+          login
+          avatarUrl
+        }
+      }
+      labels(first: 10) {
+        nodes {
+          name
+          color
+        }
+      }
+    }
+    ... on DraftIssue {
+      title
+      assignees(first: 10) {
+        nodes {
+          login
+          avatarUrl
+        }
+      }
+    }
+  }
+}
+
+fragment ProjectBoardMembershipItem on ProjectV2Item {
+  id
+  project {
+    ...ProjectBoardRow
+  }
+  ...ProjectBoardFieldValues
+}
+
+query ProjectBoardContentItems($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) {
+    issueOrPullRequest(number: $number) {
+      ... on Issue {
+        id
+        projectItems(first: 20) {
+          nodes {
+            ...ProjectBoardMembershipItem
+          }
+        }
+      }
+      ... on PullRequest {
+        id
+        projectItems(first: 20) {
+          nodes {
+            ...ProjectBoardMembershipItem
+          }
+        }
+      }
+    }
+  }
+}
+
+mutation ProjectBoardAddItem($projectId: ID!, $contentId: ID!) {
+  addProjectV2ItemById(input: { projectId: $projectId, contentId: $contentId }) {
+    item {
+      id
+    }
+  }
+}
+
+mutation ProjectBoardSetField(
+  $projectId: ID!
+  $itemId: ID!
+  $fieldId: ID!
+  $value: ProjectV2FieldValue!
+) {
+  updateProjectV2ItemFieldValue(
+    input: { projectId: $projectId, itemId: $itemId, fieldId: $fieldId, value: $value }
+  ) {
+    projectV2Item {
+      id
+    }
+  }
+}
+
+mutation ProjectBoardClearField($projectId: ID!, $itemId: ID!, $fieldId: ID!) {
+  clearProjectV2ItemFieldValue(
+    input: { projectId: $projectId, itemId: $itemId, fieldId: $fieldId }
+  ) {
+    projectV2Item {
+      id
+    }
+  }
+}

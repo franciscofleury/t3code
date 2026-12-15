@@ -4933,6 +4933,7 @@
   "4d4fa2e9cff279f9": [["label"], ": вкл."],
   "c3ebf54d06929c29": [["label"], ": выкл."],
   "b1b6544a2908aef6": "Задачи",
+  "d2487b8765cdf65c": "Boards",
   "883cb1fd1467ce6f": "Использование",
   "a4656c0da1840e7b": [
     "Для ",
@@ -6038,6 +6039,30 @@
         "many": ["Попытка отвязать ", ["count"], " issue"],
         "one": ["Попытка отвязать ", ["count"], " issue"],
         "other": ["Попытка отвязать ", ["count"], " issue"]
+      }
+    ]
+  ],
+  "8fb4cf7bb6dba9cc": "Listed GitHub Projects",
+  "2e48d878ee17c569": "Tried to list GitHub Projects",
+  "f3ef872134f9a949": "Read a project board",
+  "ebeb6a00d1f3c945": "Tried to read a project board",
+  "18c1cca4fd72df4a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Updated ", ["count"], " project item"],
+        "other": ["Updated ", ["count"], " project items"]
+      }
+    ]
+  ],
+  "c989ebba7b3a9ea4": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to update ", ["count"], " project item"],
+        "other": ["Tried to update ", ["count"], " project items"]
       }
     ]
   ],
@@ -8785,7 +8810,13 @@
   "82aeb2358dc16045": ["Ожидание: ", ["groups"]],
   "1bd9dfcadea4c554": ["Выполняется: ", ["groups"]],
   "5caab9cd43475707": ["Ждёт вас · ", ["kind"]],
-  "ece450a743ee54dc": ["Ждёт вас · ", { "i": 1, "v": "v" }],
+  "ece450a743ee54dc": [
+    "Ждёт вас · ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3e1325a7c4923f84": "Ждёт вас",
   "94d9357656f20c22": ["Ждёт вас · ", ["tasks"]],
   "d0a56145cb89b208": "Ожидание субагента",

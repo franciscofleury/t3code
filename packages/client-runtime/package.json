@@ -806,6 +806,10 @@
     "./pull-request-references": {
       "types": "./src/pullRequestReferences.ts",
       "default": "./src/pullRequestReferences.ts"
+    },
+    "./state/project-boards": {
+      "types": "./src/state/projectBoards.ts",
+      "default": "./src/state/projectBoards.ts"
     }
   },
   "scripts": {

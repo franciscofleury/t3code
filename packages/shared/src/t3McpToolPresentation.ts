@@ -78,6 +78,9 @@ export type T3McpToolSummaryAction =
   | "link-issue"
   | "unlink-issue"
   | "list-thread-issues"
+  | "list-project-boards"
+  | "read-project-board"
+  | "update-project-item"
   | "read-pr"
   | "list-repo-prs"
   | "search-repo-prs"
@@ -190,6 +193,15 @@ const T3_MCP_TOOL_DEFINITIONS = {
   link_issue: tool(["Link", "Linking", "Linked", "an issue"], "link-issue"),
   unlink_issue: tool(["Unlink", "Unlinking", "Unlinked", "an issue"], "unlink-issue"),
   list_thread_issues: tool(["Check", "Checking", "Checked", "linked issues"], "list-thread-issues"),
+  list_project_boards: tool(
+    ["List", "Listing", "Listed", "GitHub Projects"],
+    "list-project-boards",
+  ),
+  read_project_board: tool(["Read", "Reading", "Read", "a project board"], "read-project-board"),
+  update_project_item: tool(
+    ["Update", "Updating", "Updated", "a project item"],
+    "update-project-item",
+  ),
   pull_request_read: tool(["Read", "Reading", "Read", "a pull request"], "read-pr", "pull-request"),
   pull_request_list: tool(
     ["List", "Listing", "Listed", "pull requests"],

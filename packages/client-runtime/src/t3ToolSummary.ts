@@ -1061,6 +1061,41 @@ export function summarizeT3ToolCalls(
           );
       break;
     }
+    case "list-project-boards": {
+      label = done
+        ? resolve(msg("Listed GitHub Projects"))
+        : resolve(msg("Tried to list GitHub Projects"));
+      break;
+    }
+    case "read-project-board": {
+      label = done
+        ? resolve(msg("Read a project board"))
+        : resolve(msg("Tried to read a project board"));
+      break;
+    }
+    case "update-project-item": {
+      const count = selected.length;
+      label = done
+        ? resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Updated ${{ count }} project item`,
+                other: part`Updated ${{ count }} project items`,
+              },
+            )}`,
+          )
+        : resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Tried to update ${{ count }} project item`,
+                other: part`Tried to update ${{ count }} project items`,
+              },
+            )}`,
+          );
+      break;
+    }
     case "list-thread-issues": {
       const count = selected.length;
       if (count === 1) {

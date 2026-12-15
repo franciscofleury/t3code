@@ -10,6 +10,7 @@ import {
   type IssueTrackerApi,
   type StandaloneIssueTrackerApi,
 } from "@t3tools/source-control-core/server/IssueTracker";
+import type { ProjectBoardApi } from "@t3tools/source-control-core/server/ProjectBoard";
 
 import * as BuiltInDrivers from "../sourceControl/builtInDrivers.ts";
 import * as IssueTrackerHostLive from "./IssueTrackerHostLive.ts";
@@ -19,6 +20,8 @@ export class IssueTrackerRegistry extends Context.Service<
   {
     /** Null for a kind with no implementation, which the service reports as unsupported. */
     readonly get: (kind: IssueTrackerKind) => Effect.Effect<IssueTrackerApi | null>;
+    /** The git host's planning boards; null for a kind that has none. */
+    readonly projectBoards: (kind: IssueTrackerKind) => Effect.Effect<ProjectBoardApi | null>;
     /** The trackers a user connects with a credential of their own, in registration order. */
     readonly standalone: Effect.Effect<ReadonlyArray<StandaloneIssueTrackerApi>>;
     readonly standaloneKinds: ReadonlyArray<IssueTrackerKind>;
@@ -32,6 +35,7 @@ export function fromTrackers(
   const byKind = new Map(trackers.map((tracker) => [tracker.kind, tracker]));
   return {
     get: (kind) => Effect.succeed(byKind.get(kind) ?? null),
+    projectBoards: () => Effect.succeed(null),
     standalone: Effect.succeed(trackers.filter(isStandaloneIssueTracker)),
     standaloneKinds: trackers.filter(isStandaloneIssueTracker).map((tracker) => tracker.kind),
   };
@@ -62,6 +66,13 @@ const make = Effect.gen(function* () {
         : drivers
             .get(SourceControlProviderKind.make(kind))
             .pipe(Effect.map((instance) => instance?.issues ?? null)),
+    ),
+    projectBoards: Effect.fn("IssueTrackerRegistry.projectBoards")((kind) =>
+      STANDALONE_TRACKERS.has(kind)
+        ? Effect.succeed(null)
+        : drivers
+            .get(SourceControlProviderKind.make(kind))
+            .pipe(Effect.map((instance) => instance?.projectBoards ?? null)),
     ),
     standalone: Effect.forEach(standaloneKinds, (kind) => Cache.get(trackers, kind)),
     standaloneKinds,

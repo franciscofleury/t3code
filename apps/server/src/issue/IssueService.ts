@@ -14,6 +14,14 @@ import {
   IssueOperationError,
   IssueTrackerKind,
   IssueUnavailableError,
+  type ProjectBoard,
+  type ProjectBoardGetInput,
+  type ProjectBoardListInput,
+  type ProjectBoardMembership,
+  type ProjectBoardMembershipInput,
+  type ProjectBoardSummary,
+  type ProjectBoardUpdateItemInput,
+  type ProjectBoardUpdateItemResult,
   type IssueTrackerAccountId,
   SourceControlProviderKind,
   type IssueCandidates,
@@ -55,6 +63,7 @@ import {
   type TrackerIssueLink,
 } from "@t3tools/source-control-core/server/IssueTracker";
 import { asIssueTrackerAccount } from "@t3tools/source-control-core/server/IssueTrackerHost";
+import type { ProjectBoardApi } from "@t3tools/source-control-core/server/ProjectBoard";
 import { parseUrl } from "@t3tools/shared/url";
 
 import * as IssueTrackerBindings from "../persistence/IssueTrackerBindings.ts";
@@ -216,6 +225,18 @@ export class IssueService extends Context.Service<
     readonly update: (input: IssueUpdateInput) => Effect.Effect<void, IssueError>;
     readonly setState: (input: IssueSetStateInput) => Effect.Effect<void, IssueError>;
     readonly react: (input: IssueReactionInput) => Effect.Effect<void, IssueError>;
+    /** GitHub Projects an account or organization owns. */
+    readonly boards: (
+      input: ProjectBoardListInput,
+    ) => Effect.Effect<ReadonlyArray<ProjectBoardSummary>, IssueError>;
+    readonly board: (input: ProjectBoardGetInput) => Effect.Effect<ProjectBoard, IssueError>;
+    /** The boards one issue or pull request is on, with its values there. */
+    readonly boardMemberships: (
+      input: ProjectBoardMembershipInput,
+    ) => Effect.Effect<ReadonlyArray<ProjectBoardMembership>, IssueError>;
+    readonly updateBoardItem: (
+      input: ProjectBoardUpdateItemInput,
+    ) => Effect.Effect<ProjectBoardUpdateItemResult, IssueError>;
     /**
      * The tracker and container a project's own issues live in: the bound `scope` when named, else
      * the one `key`'s prefix names, else the project's default.
@@ -853,6 +874,37 @@ const make = Effect.gen(function* () {
       }),
     );
 
+  /** Boards are GitHub's alone for now; another host's boards would be chosen by `host` here. */
+  const viaBoards = <A>(
+    operation: string,
+    call: (api: ProjectBoardApi) => Effect.Effect<A, IssueTrackerError>,
+  ) =>
+    registry
+      .projectBoards(IssueTrackerKind.make("github"))
+      .pipe(
+        Effect.flatMap((api) =>
+          api === null
+            ? Effect.fail<IssueError>(new IssueUnavailableError({ reason: "tracker-unsupported" }))
+            : call(api).pipe(Effect.mapError(toIssueError(operation))),
+        ),
+      );
+
+  const boards: IssueService["Service"]["boards"] = (input) =>
+    viaBoards("boards", (api) => api.list(input));
+
+  const board: IssueService["Service"]["board"] = (input) =>
+    viaBoards("board", (api) => api.get(input));
+
+  const boardMemberships: IssueService["Service"]["boardMemberships"] = (input) =>
+    viaBoards("boardMemberships", (api) => api.memberships(input));
+
+  const updateBoardItem: IssueService["Service"]["updateBoardItem"] = (input) =>
+    input.changes.length === 0 && "itemId" in input.target
+      ? Effect.fail(
+          new IssueOperationError({ operation: "updateBoardItem", detail: "Nothing to change." }),
+        )
+      : viaBoards("updateBoardItem", (api) => api.updateItem(input));
+
   const react: IssueService["Service"]["react"] = (input) =>
     requireWritable(input, "react").pipe(
       Effect.flatMap((project) =>
@@ -1073,6 +1125,10 @@ const make = Effect.gen(function* () {
     update: interactive(traced("update", update)),
     setState: interactive(traced("setState", setState)),
     react: interactive(traced("react", react)),
+    boards: traced("boards", boards),
+    board: traced("board", board),
+    boardMemberships: traced("boardMemberships", boardMemberships),
+    updateBoardItem: interactive(traced("updateBoardItem", updateBoardItem)),
     projectScope,
     resolveUrl,
   });

@@ -286,6 +286,7 @@
   "c3ebf54d06929c29": [["label"], " 꺼짐"],
   "b6bcd5a674924f68": "풀 리퀘스트",
   "b1b6544a2908aef6": "이슈",
+  "d2487b8765cdf65c": "Boards",
   "883cb1fd1467ce6f": "사용량",
   "a4656c0da1840e7b": [
     ["names"],
@@ -1160,6 +1161,30 @@
       "plural",
       {
         "other": ["이슈 ", ["count"], "개 연결 해제 시도함"]
+      }
+    ]
+  ],
+  "8fb4cf7bb6dba9cc": "Listed GitHub Projects",
+  "2e48d878ee17c569": "Tried to list GitHub Projects",
+  "f3ef872134f9a949": "Read a project board",
+  "ebeb6a00d1f3c945": "Tried to read a project board",
+  "18c1cca4fd72df4a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Updated ", ["count"], " project item"],
+        "other": ["Updated ", ["count"], " project items"]
+      }
+    ]
+  ],
+  "c989ebba7b3a9ea4": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to update ", ["count"], " project item"],
+        "other": ["Tried to update ", ["count"], " project items"]
       }
     ]
   ],
@@ -6244,6 +6269,7 @@
   "5e80a98bcdfca4b7": "WSL 폴더 열기",
   "62b66356b58cb841": "풀 리퀘스트 열기",
   "6e63446be265174c": "이슈 열기",
+  "3dac9022530ae121": "Open project boards",
   "c239ef746faef305": "다른 앱에서 T3 Code 사용(MCP)",
   "c4a57796810f295b": "워크플로 열기",
   "cb786d50180baabf": "사용량 열기",
@@ -7818,7 +7844,15 @@
       "plural",
       {
         "other": [
-          ["term", "select", { "cr": "변경 요청", "mr": "병합 요청", "other": "풀 리퀘스트" }],
+          [
+            "term",
+            "select",
+            {
+              "cr": "변경 요청",
+              "mr": "병합 요청",
+              "other": "풀 리퀘스트"
+            }
+          ],
           " ",
           ["count"],
           "개"
@@ -12081,6 +12115,7 @@
   "ceb04aa7bec4922a": "레이블을 변경하려면 이 트래커에 대한 분류 권한이 필요합니다.",
   "d37430d49c7b81e2": "담당자",
   "6c153c606975ca7d": "담당자를 변경하려면 이 트래커에 대한 분류 권한이 필요합니다.",
+  "06a90cb28f725f78": "Changing project fields needs write access here.",
   "43fd78982dfdb01f": "설명",
   "5409427d66947407": "설명 편집",
   "0b1272e86761a7d9": "_설명이 없습니다._",
@@ -12092,6 +12127,22 @@
   "54420465784bb1bd": "이전 댓글 불러오기",
   "a315f1af55e1949b": "댓글을 불러올 수 없습니다.",
   "9d82ebf35bfb4043": "아직 활동이 없습니다.",
+  "06a337e6b92860ac": "The iteration could not be changed",
+  "292f154e61ace605": "GitHub refused it.",
+  "ab34280b62891802": "Iteration",
+  "695cc655983b7f56": "Set iteration",
+  "fa8b82a342f63f95": "Current",
+  "95c4a6e48c03e77b": "Unavailable",
+  "ef53c04cd9e10b9a": "None",
+  "8d9cf540e059a024": "No iteration",
+  "e638aa23f891d857": "GitHub Projects",
+  "ee15f8c72b92f326": "Loading projects…",
+  "6c577c2de5b42a49": "Projects could not be read",
+  "cf679f30775995e4": "No open projects",
+  "6423c37a5a9c5771": "Loading iterations…",
+  "89797d06ed97a338": "Iterations could not be read",
+  "b82d142152f2962f": "This project has no iteration field",
+  "b90f39bdd7f71bd5": "Remove from iteration",
   "72676bb6ee0259c2": "상태",
   "b41dac24853bef0c": "참여",
   "5bcb1854d06fdb27": [["hidden"], "개 숨김"],
@@ -12775,6 +12826,30 @@
   "02256f26e92f2669": "인증서 호스트 이름이 일치하지 않습니다",
   "2e5bc6ed57b6d15a": "인증서가 만료되었거나 아직 유효하지 않습니다",
   "b876ee71d05a685c": "리디렉션이 너무 많습니다",
+  "c950a719e994580d": "The card could not be moved",
+  "84b2348cc7b1f0fd": "Boards breadcrumb",
+  "a624afcf13c52e4d": "Refresh board",
+  "3ef6e7c696841260": "Organization or user",
+  "acd01d253baa4eb6": "Organizations from your projects",
+  "5d45b567e6eaa5a2": "GitHub Projects are unavailable",
+  "64183a04da643bc4": "No connected environment supports GitHub Projects. Update its T3 Code server.",
+  "389031a99a66f8d0": "Could not read this owner's projects",
+  "890b0f016f135da4": "Could not load this project",
+  "eee3d86a7413881b": "All iterations",
+  "bbf82d0b879a1bf0": "To pick up a card, press Space or Enter. Use the arrow keys to move it to another column, Space or Enter to drop it, and Escape to cancel.",
+  "9c774c025c34022c": "Untitled",
+  "6d0334d0132d41df": "Move to another iteration",
+  "03ec711b0bd99f32": "Open on GitHub",
+  "23f0fab9c0666e2b": "Boards",
+  "325a8e56a6df900e": "Open",
+  "f5a6cad90853c50d": "From your projects",
+  "c82b0bd747e5e823": "Enter the GitHub organization or user that owns your project.",
+  "8f9518da916c46bb": "Choose a project.",
+  "280d236ac1c43321": "Loading board…",
+  "4712231464219922": "All iterations",
+  "a31327e62f97a98c": "This project has no single-select field to use as board columns.",
+  "e4e66c2dc2e6e92d": "This project has more items than the board shows.",
+  "5077f2559db0ee91": "No status",
   "38227f5b6b4c543f": "이 프롬프트 열기",
   "167cf684e9d85641": "초안으로 열립니다. 보내기를 누를 때까지 아무것도 실행되지 않습니다.",
   "7c0f0bd5e505a698": "이 스레드 열기",
@@ -12852,9 +12927,15 @@
   "3e42814d5a07cf27": "연결",
   "2fa87a620c5db1e0": "풀 리퀘스트 연결",
   "d623762e04508b76": [
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " 님이 ",
-    { "i": 2, "v": "v" },
+    {
+      "i": 2,
+      "v": "v"
+    },
     "(으)로 병합하려고 합니다"
   ],
   "0c29d9cc83d6b7a4": "관리자 액세스를 저장할 수 없습니다",
@@ -14396,7 +14477,14 @@
   "90084d8fffa782d8": "내가 연결함",
   "d7ed527e069220cf": "이 스레드에서 생성됨",
   "8f6d43742110dd63": "에이전트가 연결함",
-  "a3d03da7c8b9912e": [{ "i": 1, "v": "v" }, " ", "연결됨"],
+  "a3d03da7c8b9912e": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " ",
+    "연결됨"
+  ],
   "3b86a20ad2f01d95": "스택에서 발견됨",
   "edd5611a96a67013": "무시됨",
   "3d6039f3e56f6448": "호스트 상태 대기 중",
@@ -14428,8 +14516,24 @@
   "4b45e056cfaefaf6": "스레드에서 제외",
   "5f029a6440de2840": "연결된 항목을 사용할 수 없음",
   "f4c3f09d10b451b3": "스레드의 환경을 사용할 수 없습니다.",
-  "d2645d42c8609ac7": [["count", "plural", { "other": [["count"], "개 연결됨"] }]],
-  "5b244ccb8a5d771e": [["count", "plural", { "other": [["count"], "개 열림"] }]],
+  "d2645d42c8609ac7": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], "개 연결됨"]
+      }
+    ]
+  ],
+  "5b244ccb8a5d771e": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], "개 열림"]
+      }
+    ]
+  ],
   "106c1bf3308a8c33": "지켜보는 중: 검사가 끝나거나, 누군가 댓글을 달거나, 브랜치가 충돌하면 에이전트가 깨어납니다",
   "15a560968264b0ed": "열기",
   "a4e0e1e0bad3dcd8": "연결된 풀 리퀘스트 없음",
@@ -15072,7 +15176,15 @@
   "e05df18a60c4310e": "공유 정책",
   "1a242d5421628927": "구독한 간격이 도래한 후 백그라운드 작업 실행 여부를 제어합니다.",
   "77fdf9a4e5c0285d": "백그라운드에서 원격 브랜치 상태를 새로 고칩니다.",
-  "f611fca39aa67e8f": [["count", "plural", { "other": "초" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "other": "초"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "제공자 상태 확인 간격",
   "bae66b38e31db722": "제공자 사용 가능 여부, 버전, 인증 상태를 새로 고칩니다. 모델 카탈로그 업데이트는 제공자 업데이트 확인을 따릅니다.",
   "4105164e21ea3baf": "호스트 전원 모니터",
@@ -22294,8 +22406,24 @@
   "f98a3eced4876b0c": "취미와 생활",
   "99787fcc8906b220": "이모지",
   "9f218771174cc38d": "모노그램",
-  "d181b3bad4079daa": [["count", "plural", { "other": ["T3 피드백 ", ["count"], "건을 작성함"] }]],
-  "e7c9da1231bedb7a": [["count", "plural", { "other": ["T3 피드백 ", ["count"], "건 작성 시도"] }]],
+  "d181b3bad4079daa": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["T3 피드백 ", ["count"], "건을 작성함"]
+      }
+    ]
+  ],
+  "e7c9da1231bedb7a": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["T3 피드백 ", ["count"], "건 작성 시도"]
+      }
+    ]
+  ],
   "99d5c1ebf7b55fa5": [
     [
       "status",
@@ -22310,8 +22438,24 @@
       }
     ]
   ],
-  "7691b8f075264bbf": [["count", "plural", { "other": ["T3 도구 ", ["count"], "회 검색함"] }]],
-  "8da6d26f2524bdc3": [["count", "plural", { "other": ["T3 도구 검색 ", ["count"], "회 시도"] }]],
+  "7691b8f075264bbf": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["T3 도구 ", ["count"], "회 검색함"]
+      }
+    ]
+  ],
+  "8da6d26f2524bdc3": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["T3 도구 검색 ", ["count"], "회 시도"]
+      }
+    ]
+  ],
   "0bbbf11cb77ddc50": [
     [
       "status",

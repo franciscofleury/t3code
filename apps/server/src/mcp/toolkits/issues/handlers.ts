@@ -1,6 +1,10 @@
 import {
+  currentIteration,
   IssueOperationError,
+  nextIteration,
   threadIssueKeysEqual,
+  type ProjectBoard,
+  type ProjectBoardItem,
   type IssueDetail,
   type IssueRef,
   type OrchestrationV2ThreadShell,
@@ -8,6 +12,7 @@ import {
   type ThreadId,
 } from "@t3tools/contracts";
 import * as Cause from "effect/Cause";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 
@@ -26,7 +31,148 @@ import {
   IssueThreadNotFoundError,
   IssueThreadRequiredError,
   type ListThreadIssuesResult,
+  type ReadProjectBoardResult,
 } from "./tools.ts";
+
+const GITHUB_ITEM_URL = /^https?:\/\/[^/]+\/([^/]+\/[^/]+)\/(?:issues|pull)\/(\d+)(?:[/?#].*)?$/;
+
+const projectItemTarget = (input: {
+  readonly itemId?: string | undefined;
+  readonly url?: string | undefined;
+}) => {
+  if (input.itemId !== undefined) return Effect.succeed({ itemId: input.itemId });
+  const match = input.url === undefined ? null : GITHUB_ITEM_URL.exec(input.url);
+  return match === null
+    ? Effect.fail(
+        new IssueOperationError({
+          operation: "updateBoardItem",
+          detail: "Name the item by itemId, or by a GitHub issue or pull request URL.",
+        }),
+      )
+    : Effect.succeed({ repository: match[1]!, number: Number(match[2]) });
+};
+
+/** The board as an agent reads it: values by field name, filtered to what was asked for. */
+export const projectBoardView = (
+  board: ProjectBoard,
+  filter: {
+    /** `YYYY-MM-DD`, for `@current` and `@next`. */
+    readonly today: string;
+    readonly iteration?: string;
+    readonly where?: { readonly [field: string]: string };
+  },
+): Effect.Effect<ReadProjectBoardResult, IssueOperationError> => {
+  const today = filter.today;
+  const named = (item: ProjectBoardItem) => {
+    const fields: Record<string, string | number> = {};
+    for (const field of board.fields) {
+      const value = item.values[field.id];
+      if (value === undefined) continue;
+      switch (value._tag) {
+        case "single-select": {
+          const option =
+            field._tag === "single-select"
+              ? field.options.find((candidate) => candidate.id === value.optionId)
+              : undefined;
+          if (option !== undefined) fields[field.name] = option.name;
+          break;
+        }
+        case "iteration": {
+          const iteration =
+            field._tag === "iteration"
+              ? field.iterations.find((candidate) => candidate.id === value.iterationId)
+              : undefined;
+          if (iteration !== undefined) fields[field.name] = iteration.title;
+          break;
+        }
+        case "text":
+          fields[field.name] = value.text;
+          break;
+        case "number":
+          fields[field.name] = value.number;
+          break;
+        case "date":
+          fields[field.name] = value.date;
+          break;
+      }
+    }
+    return fields;
+  };
+
+  const where: Record<string, string> = { ...filter.where };
+  if (filter.iteration !== undefined) {
+    const field = board.fields.find((candidate) => candidate._tag === "iteration");
+    if (field === undefined || field._tag !== "iteration") {
+      return Effect.fail(
+        new IssueOperationError({
+          operation: "board",
+          detail: "This board has no iteration field.",
+        }),
+      );
+    }
+    const keyword = filter.iteration.toLowerCase();
+    const iteration =
+      keyword === "@current"
+        ? currentIteration(field.iterations, today)
+        : keyword === "@next"
+          ? nextIteration(field.iterations, today)
+          : field.iterations.find((candidate) => sameName(candidate.title, filter.iteration!));
+    if (iteration === undefined) {
+      return Effect.fail(
+        new IssueOperationError({
+          operation: "board",
+          detail: `No iteration matches "${filter.iteration}".`,
+        }),
+      );
+    }
+    where[field.name] = iteration.title;
+  }
+
+  const rows = board.items.map((item) => ({ item, fields: named(item) }));
+  const kept = rows.filter(({ fields }) =>
+    Object.entries(where).every(([name, value]) => {
+      const entry = Object.entries(fields).find(([field]) => sameName(field, name));
+      return entry !== undefined && sameName(String(entry[1]), value);
+    }),
+  );
+  return Effect.succeed({
+    title: board.title,
+    url: board.url,
+    fields: board.fields.map((field) => ({
+      name: field.name,
+      kind: field._tag,
+      ...(field._tag === "single-select"
+        ? { values: field.options.map((option) => option.name) }
+        : field._tag === "iteration"
+          ? {
+              values: field.iterations
+                .filter((iteration) => !iteration.completed)
+                .map((iteration) => iteration.title),
+              ...(() => {
+                const current = currentIteration(field.iterations, today);
+                return current === undefined ? {} : { currentIteration: current.title };
+              })(),
+            }
+          : {}),
+    })),
+    items: kept.map(({ item, fields }) => ({
+      itemId: item.id,
+      kind: item.kind,
+      title: item.title,
+      ...(item.url === undefined ? {} : { url: item.url }),
+      ...(item.state === undefined ? {} : { state: item.state }),
+      assignees: item.assignees.map((person) => person.login),
+      fields,
+    })),
+    totalItems: board.items.length,
+    truncated: board.truncated,
+  });
+};
+
+const hostOf = (input: { readonly host?: string | undefined }) =>
+  input.host === undefined ? {} : { host: input.host };
+
+const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /** A resolved reference, with the host the link stores and whether it may be written. */
 interface ResolvedTarget extends IssueRef {
@@ -314,6 +460,36 @@ const make = Effect.gen(function* () {
     ),
     list_thread_issues: McpToolAccess.reads((input) =>
       requireThread(input.threadId).pipe(Effect.map(listThreadIssues)),
+    ),
+    list_project_boards: McpToolAccess.reads((input) =>
+      issues.boards({ owner: input.owner, ...hostOf(input) }),
+    ),
+    read_project_board: McpToolAccess.reads((input) =>
+      Effect.gen(function* () {
+        const board = yield* issues.board({
+          owner: input.owner,
+          number: input.number,
+          ...hostOf(input),
+        });
+        const today = DateTime.formatIsoDateUtc(yield* DateTime.now);
+        return yield* projectBoardView(board, {
+          today,
+          ...(input.iteration === undefined ? {} : { iteration: input.iteration }),
+          ...(input.where === undefined ? {} : { where: input.where }),
+        });
+      }),
+    ),
+    update_project_item: McpToolAccess.writesWithCapability((input) =>
+      Effect.gen(function* () {
+        const target = yield* projectItemTarget(input);
+        return yield* issues.updateBoardItem({
+          owner: input.owner,
+          number: input.number,
+          ...hostOf(input),
+          target,
+          changes: Object.entries(input.fields).map(([field, value]) => ({ field, value })),
+        });
+      }),
     ),
   } satisfies McpToolAccess.Handlers<typeof IssuesToolkit.tools>;
 });
