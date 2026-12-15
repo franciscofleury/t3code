@@ -38,7 +38,7 @@ vi.mock("../state/server", async (original) => {
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import { __setClientSettingsForTests } from "../hooks/useSettings";
 import { AppAtomRegistryProvider } from "../rpc/atomRegistry";
-import { useRightPanelStore } from "../rightPanelStore";
+import { BOARDS_PANEL_REF, useRightPanelStore } from "../rightPanelStore";
 import { useDiffPanelStore } from "../diffPanelStore";
 import { useOpenChangeRequestLink } from "./openPullRequestLink";
 
@@ -81,6 +81,18 @@ function ThreadPullRequestLink() {
   const open = useOpenChangeRequestLink(threadRef);
   return (
     <a href={pullRequestUrl} onClick={(event) => open(event, pullRequestUrl)}>
+      Pull request
+    </a>
+  );
+}
+
+function BoardPanelPullRequestLink() {
+  const open = useOpenChangeRequestLink(undefined, BOARDS_PANEL_REF);
+  return (
+    <a
+      href={pullRequestUrl}
+      onClick={(event) => open(event, pullRequestUrl, undefined, environmentId)}
+    >
       Pull request
     </a>
   );
@@ -136,4 +148,33 @@ it("opens a thread's pull request beside it when its project is a folder with no
     surfaces: [{ kind: "pull-request", projectId: "project", number: 86 }],
   });
   expect(state.openLink).not.toHaveBeenCalled();
+});
+
+it("opens a pull request linked in a board's panel as a sibling tab, named in the board URL", async () => {
+  setup();
+  await using screen = await render(
+    <AppAtomRegistryProvider>
+      <BoardPanelPullRequestLink />
+    </AppAtomRegistryProvider>,
+    { router: "/boards?owner=effect-ts&number=2" },
+  );
+  await screen.getByRole("link", { name: "Pull request" }).click();
+  expect(
+    useRightPanelStore.getState().byThreadKey[scopedThreadKey(BOARDS_PANEL_REF)],
+  ).toMatchObject({
+    isOpen: true,
+    surfaces: [{ kind: "pull-request", environmentId, projectId: "project", number: 86 }],
+  });
+  await vi.waitFor(() =>
+    expect(screen.router?.state.location).toMatchObject({
+      pathname: "/boards",
+      search: {
+        owner: "effect-ts",
+        number: 2,
+        kind: "pull-request",
+        repo: "effect-ts/effect",
+        item: 86,
+      },
+    }),
+  );
 });

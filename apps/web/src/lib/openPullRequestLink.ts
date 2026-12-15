@@ -19,7 +19,13 @@ import { useOpenLink } from "../browser/useOpenLink";
 import { useClientSettings } from "../hooks/useSettings";
 import { stackedThreadToast, toastManager } from "../components/ui/toast";
 
-import { PULL_REQUESTS_PANEL_REF, rightPanelHostRef, useRightPanelStore } from "../rightPanelStore";
+import { boardSearchSelectionFor } from "../components/projectBoard/projectBoardsSearch.logic";
+import {
+  BOARDS_PANEL_REF,
+  PULL_REQUESTS_PANEL_REF,
+  rightPanelHostRef,
+  useRightPanelStore,
+} from "../rightPanelStore";
 import {
   selectThreadBranchBaseRef,
   selectThreadDiffPanelSelection,
@@ -155,6 +161,20 @@ export function useOpenChangeRequestLink(
               ...pullRequestsSearch,
             }),
             replace: true,
+          });
+        }
+        if (resolvedPanelRef === BOARDS_PANEL_REF) {
+          void navigate({
+            to: "/boards",
+            search: (previous) => ({
+              ...previous,
+              ...boardSearchSelectionFor({
+                kind: "pull-request",
+                ...(host === undefined ? {} : { host }),
+                repository,
+                number,
+              }),
+            }),
           });
         }
         return true;

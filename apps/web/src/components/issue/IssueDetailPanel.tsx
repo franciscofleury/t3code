@@ -23,7 +23,6 @@ import type {
   IssueEventReference,
   IssueLabelCandidate,
   IssueLinkedPullRequest,
-  IssueListEntry,
   IssueReaction,
   IssueRef,
   PullRequestRef,
@@ -81,7 +80,7 @@ import {
   PullRequestStateGlyph,
 } from "../pullRequest/pullRequestPresentation";
 import { IssueCommentComposer } from "./IssueCommentComposer";
-import { IssueDetailGhost } from "./IssueDetailGhost";
+import { IssueDetailGhost, type IssueGhostSeed } from "./IssueDetailGhost";
 import { IssueIterationRow } from "./IssueIterationRow";
 import { IssueThreadLinks } from "./IssueThreadLinks";
 import { WorkflowRunsAbout } from "../workflows/WorkflowRunsAbout";
@@ -450,8 +449,8 @@ export function IssueDetailPanel({
 }: {
   environmentId: EnvironmentId;
   reference: IssueRef;
-  /** The list row this issue was opened from, shown until the detail arrives. */
-  listEntry?: IssueListEntry | null;
+  /** The list row or board card this issue was opened from, shown until the detail arrives. */
+  listEntry?: IssueGhostSeed | null;
   threadRef?: ScopedThreadRef | null;
   /** Opens a linked change request beside this one; absent, the link goes to the host. */
   onSelectPullRequest?: ((reference: PullRequestRef) => void) | undefined;

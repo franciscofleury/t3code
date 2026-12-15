@@ -15,8 +15,23 @@ import {
 } from "../pullRequest/pullRequestPresentation";
 import { IssueStateGlyph, issueTrackerPresentation } from "./issuePresentation";
 
+/** What the ghost shows; a board card does not know when its issue was opened. */
+export type IssueGhostSeed = Pick<
+  IssueListEntry,
+  | "tracker"
+  | "displayKey"
+  | "scope"
+  | "url"
+  | "title"
+  | "author"
+  | "state"
+  | "closedAt"
+  | "labels"
+  | "assignees"
+> & { readonly createdAt: IssueListEntry["createdAt"] | null };
+
 /** The issue panel while its detail loads, showing what the list row already knows. */
-export function IssueDetailGhost({ seed }: { seed?: IssueListEntry | null }) {
+export function IssueDetailGhost({ seed }: { seed?: IssueGhostSeed | null }) {
   const gt = useGT();
   const messages = useMessages();
   const tracker = seed ? issueTrackerPresentation(seed.tracker) : null;
@@ -53,11 +68,13 @@ export function IssueDetailGhost({ seed }: { seed?: IssueListEntry | null }) {
           <h2 className="pr-7 text-base font-semibold leading-snug">{seed.title}</h2>
           <PullRequestMetaLine className="text-xs text-muted-foreground">
             <PullRequestActorLabel actor={seed.author} />
-            <span>
-              <T>
-                opened <Var>{formatRelativeTimeLabel(seed.createdAt, undefined, messages)}</Var>
-              </T>
-            </span>
+            {seed.createdAt ? (
+              <span>
+                <T>
+                  opened <Var>{formatRelativeTimeLabel(seed.createdAt, undefined, messages)}</Var>
+                </T>
+              </span>
+            ) : null}
             {seed.closedAt ? (
               <span>
                 <T>
