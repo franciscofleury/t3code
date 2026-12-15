@@ -24,6 +24,7 @@ import {
   useThreadPreviewState,
 } from "../previewStateStore";
 import {
+  BOARDS_PANEL_REF,
   ISSUES_PANEL_REF,
   PULL_REQUESTS_PANEL_REF,
   selectActiveRightPanelSurface,
@@ -61,7 +62,8 @@ export interface UseActiveCopyReferenceTargetInput {
 function isSentinelPanelEnvironmentId(environmentId: EnvironmentId): boolean {
   return (
     environmentId === PULL_REQUESTS_PANEL_REF.environmentId ||
-    environmentId === ISSUES_PANEL_REF.environmentId
+    environmentId === ISSUES_PANEL_REF.environmentId ||
+    environmentId === BOARDS_PANEL_REF.environmentId
   );
 }
 

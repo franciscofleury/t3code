@@ -1,5 +1,6 @@
 import {
   DndContext,
+  KeyboardCode,
   KeyboardSensor,
   PointerSensor,
   pointerWithin,
@@ -33,12 +34,23 @@ import {
 } from "lucide-react";
 import { msg, T, useGT, useMessages } from "gt-react";
 import * as Schema from "effect/Schema";
-import { lazy, Suspense, useEffect, useRef, useState, type MouseEvent } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent,
+} from "react";
 
-import { RightPanelTabs } from "~/components/RightPanelTabs";
+import { RightPanelTabs, type RightPanelTabsHandle } from "~/components/RightPanelTabs";
 import { WorkspaceBreadcrumb, WorkspaceBreadcrumbItem } from "~/components/WorkspaceBreadcrumb";
 import { WorkspacePageContainer } from "~/components/WorkspacePageContainer";
 import { WorkspacePageHeader } from "~/components/WorkspacePageHeader";
+import { PanelLayoutControls } from "~/components/chat/PanelLayoutControls";
+import { TYPE_TO_FOCUS_FLOATING_LAYER_SELECTOR } from "~/components/chat/composerFocusRedirect";
 import {
   loadIssueDetailPanel,
   loadPullRequestDetailPanel,
@@ -71,7 +83,12 @@ import { toastManager } from "~/components/ui/toast";
 import { useOpenLink } from "~/browser/useOpenLink";
 import { issueStatePresentation } from "~/components/issue/issuePresentation";
 import { PullRequestStateGlyph } from "~/components/pullRequest/pullRequestPresentation";
+import { isCommandPaletteOpen } from "~/commandPaletteBus";
 import { isElectron } from "~/env";
+import { useActiveCopyReferenceReader } from "~/hooks/useActiveCopyReferenceTarget";
+import { resolveShortcutCommand, shortcutLabelForCommand } from "~/keybindings";
+import { copyActiveReference } from "~/lib/copyThreadReference";
+import { isRightPanelShortcutBlockedByContextMenu } from "~/shortcuts/rightPanelShortcuts";
 import { trackRequiredChunkLoad } from "~/lib/chunkReloadGuard";
 import { isTerminalFocused } from "~/lib/terminalFocus";
 import { cn } from "~/lib/utils";
@@ -80,6 +97,7 @@ import { useLocalStorage } from "~/hooks/useLocalStorage";
 import { usePanelAnimationSettings, usePanelPresence } from "~/panelAnimations";
 import {
   BOARDS_PANEL_REF,
+  selectActiveRightPanelSurface,
   selectSelectedRightPanelSurface,
   selectThreadRightPanelState,
   useRightPanelStore,
@@ -96,11 +114,15 @@ import {
   boardItemIssueGhost,
   boardItemPanelTarget,
   boardItemShownBy,
+  boardSelectionPanelTarget,
+  type BoardItemPanelTarget,
 } from "./boardItemPanel.logic";
 
 import {
   ALL_ITERATIONS,
   boardColumns,
+  boardSearchSelectionFor,
+  boardSelectionOf,
   githubOwnersOf,
   NO_STATUS,
   type ProjectBoardsSearch,
@@ -137,8 +159,10 @@ function getShortcutContext() {
   };
 }
 
+type OpenEvent = MouseEvent | ReactKeyboardEvent;
+
 /** Plain clicks open the panel; modified ones keep their browser meaning, as links do. */
-const isModifiedClick = (event: MouseEvent) =>
+const isModifiedClick = (event: OpenEvent) =>
   event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
 
 export function ProjectBoardsPage() {
@@ -229,25 +253,122 @@ export function ProjectBoardsPage() {
       ? boardItemIssueGhost(ghostItem, renderedSurface)
       : null;
 
-  const openItem = (item: ProjectBoardItem, event: MouseEvent) => {
-    if (environmentId === null || rightPanelRef === null) return;
+  // Pushed, not replaced, so Back hides a tab the way it does on the Issues page.
+  const selectSurfaceInUrl = (surface: RightPanelSurface | null) =>
+    void navigate({
+      search: (previous) => ({ ...previous, ...boardSearchSelectionFor(surface) }),
+    });
+  const selectActiveSurfaceInUrl = () => {
+    if (rightPanelRef === null) return;
+    selectSurfaceInUrl(
+      selectActiveRightPanelSurface(useRightPanelStore.getState().byThreadKey, rightPanelRef),
+    );
+  };
+  const openSurface = (
+    target: Exclude<BoardItemPanelTarget, { kind: "external" }>,
+    options: { readonly syncUrl: boolean },
+  ) => {
+    if (rightPanelRef === null) return;
+    const store = useRightPanelStore.getState();
+    if (target.kind === "issue") store.openIssue(rightPanelRef, target.issue);
+    else store.openPullRequest(rightPanelRef, target.pullRequest);
+    if (options.syncUrl) selectActiveSurfaceInUrl();
+  };
+  const openItem = (item: ProjectBoardItem, event: OpenEvent) => {
+    if (environmentId === null) return;
     const target = boardItemPanelTarget(item, environmentId, projects);
     if (target === null) return;
     if (target.kind === "external" || isModifiedClick(event)) {
       void openLink(target.url, { event }).catch(console.error);
       return;
     }
-    const store = useRightPanelStore.getState();
-    if (target.kind === "issue") store.openIssue(rightPanelRef, target.issue);
-    else store.openPullRequest(rightPanelRef, target.pullRequest);
+    openSurface(target, { syncUrl: true });
   };
+
+  // A board link names its tab by repository and number; projects lend the access to read it.
+  const urlSelection = boardSelectionOf(search);
+  const urlTarget =
+    urlSelection === null || environmentId === null
+      ? null
+      : boardSelectionPanelTarget(urlSelection, environmentId, projects);
+  const urlSurfaceTarget = urlTarget?.kind === "external" ? null : urlTarget;
+  const urlSurfaceKey = urlSurfaceTarget === null ? null : JSON.stringify(urlSurfaceTarget);
+  const openUrlSurface = useEffectEvent(() => {
+    if (urlSurfaceTarget !== null) openSurface(urlSurfaceTarget, { syncUrl: false });
+  });
+  const urlNamedSurfaceRef = useRef(false);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- mirrors the URL-linked item into the right panel store once projects can resolve it, hiding it when history clears the selection
+  useEffect(() => {
+    const wasNamed = urlNamedSurfaceRef.current;
+    urlNamedSurfaceRef.current = false;
+    if (rightPanelRef === null) return;
+    if (urlSurfaceKey === null) {
+      // Back past the first selection hides the panel and keeps its tabs.
+      if (wasNamed) useRightPanelStore.getState().close(rightPanelRef);
+      return;
+    }
+    urlNamedSurfaceRef.current = true;
+    openUrlSurface();
+  }, [rightPanelRef, urlSurfaceKey]);
+
   const closeSurfaces = (surfaces: readonly RightPanelSurface[]) => {
     if (rightPanelRef === null) return;
     useRightPanelStore.getState().closeSurfaces(
       rightPanelRef,
       surfaces.map((surface) => surface.id),
     );
+    selectActiveSurfaceInUrl();
   };
+  const toggleRightPanel = () => {
+    if (rightPanelRef === null) return;
+    if (rightPanelState.isOpen) {
+      useRightPanelStore.getState().close(rightPanelRef);
+      selectSurfaceInUrl(null);
+      return;
+    }
+    if (panelSurface === null) return;
+    useRightPanelStore.getState().show(rightPanelRef);
+    selectSurfaceInUrl(panelSurface);
+  };
+
+  const readActiveCopyTarget = useActiveCopyReferenceReader({
+    panelRef: rightPanelRef,
+    fallbackEnvironmentId: panelEnvironmentId,
+    fallbackIssueUrl: ghostItem?.url ?? null,
+    thread: null,
+  });
+
+  const rightPanelTabsRef = useRef<RightPanelTabsHandle>(null);
+  const onRightPanelKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    if (event.defaultPrevented || isCommandPaletteOpen() || panelSurface === null) return;
+    const command = resolveShortcutCommand(event, keybindings, {
+      context: { ...getShortcutContext(), rightPanelOpen: rightPanelState.isOpen },
+    });
+    if (command === "thread.copyReference") {
+      const target = readActiveCopyTarget();
+      if (target === null) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (!event.repeat) void copyActiveReference(target, { notifySuccess: true });
+      return;
+    }
+    if (command === "rightPanel.close" && !rightPanelState.isOpen) return;
+    if (command !== "rightPanel.toggle" && command !== "rightPanel.close") return;
+    if (isRightPanelShortcutBlockedByContextMenu(command)) return;
+    if (document.querySelector(TYPE_TO_FOCUS_FLOATING_LAYER_SELECTOR) !== null) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.repeat) return;
+    if (command === "rightPanel.close") {
+      if (!rightPanelTabsRef.current?.closeSelectedTabs()) closeSurfaces([panelSurface]);
+    } else toggleRightPanel();
+  });
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes to the document right panel shortcut
+  useEffect(() => {
+    document.addEventListener("keydown", onRightPanelKeyDown);
+    return () => document.removeEventListener("keydown", onRightPanelKeyDown);
+  }, []);
 
   return (
     <SidebarInset
@@ -269,17 +390,39 @@ export function ProjectBoardsPage() {
               </WorkspaceBreadcrumbItem>
             </WorkspaceBreadcrumb>
             <div className="min-w-0 flex-1" />
-            {board !== null ? (
-              <Button
-                size="icon-sm"
-                variant="ghost"
-                aria-label={gt`Refresh board`}
-                onClick={boardQuery.refresh}
-                disabled={boardQuery.isPending}
-              >
-                <RefreshIcon refreshing={boardQuery.isPending} />
-              </Button>
-            ) : null}
+            <div
+              className="flex items-center gap-1 [-webkit-app-region:no-drag]"
+              data-workspace-titlebar-controls
+            >
+              {board !== null ? (
+                <Button
+                  size="icon-sm"
+                  variant="ghost"
+                  aria-label={gt`Refresh board`}
+                  onClick={boardQuery.refresh}
+                  disabled={boardQuery.isPending}
+                >
+                  <RefreshIcon refreshing={boardQuery.isPending} />
+                </Button>
+              ) : null}
+              <PanelLayoutControls
+                showTerminalControl={false}
+                showThreadPanelControl={false}
+                terminalAvailable={false}
+                terminalOpen={false}
+                terminalShortcutLabel={null}
+                threadPanelOpen={false}
+                threadPanelPresentation="inline"
+                threadPanelShortcutLabel={null}
+                onToggleThreadPanel={() => undefined}
+                rightPanelAvailable={panelSurface !== null}
+                rightPanelOpen={rightPanelState.isOpen}
+                rightPanelShortcutLabel={shortcutLabelForCommand(keybindings, "rightPanel.toggle")}
+                rightPanelUnavailableLabel={gt`Open a card first`}
+                onToggleTerminal={() => undefined}
+                onToggleRightPanel={toggleRightPanel}
+              />
+            </div>
           </WorkspacePageHeader>
 
           <div className="flex flex-wrap items-center gap-2 px-4 pb-3">
@@ -429,6 +572,7 @@ export function ProjectBoardsPage() {
         panelEnvironmentId !== null &&
         rightPanelRef !== null ? (
           <RightPanelTabs
+            ref={rightPanelTabsRef}
             mode="inline"
             open={rightPanelState.isOpen}
             keybindings={keybindings}
@@ -446,18 +590,24 @@ export function ProjectBoardsPage() {
             previewSessions={EMPTY_RECORD}
             desktopByTabId={EMPTY_RECORD}
             terminalLabelsById={EMPTY_MAP}
-            onActivate={(surface) =>
-              useRightPanelStore.getState().activateSurface(rightPanelRef, surface.id)
-            }
+            onActivate={(surface) => {
+              useRightPanelStore.getState().activateSurface(rightPanelRef, surface.id);
+              selectSurfaceInUrl(surface);
+            }}
             onCloseSurface={(surface) => closeSurfaces([surface])}
             onCloseSelectedSurfaces={closeSurfaces}
-            onCloseOtherSurfaces={(surface) =>
-              useRightPanelStore.getState().closeOtherSurfaces(rightPanelRef, surface.id)
-            }
-            onCloseSurfacesToRight={(surface) =>
-              useRightPanelStore.getState().closeSurfacesToRight(rightPanelRef, surface.id)
-            }
-            onCloseAllSurfaces={() => useRightPanelStore.getState().closeAllSurfaces(rightPanelRef)}
+            onCloseOtherSurfaces={(surface) => {
+              useRightPanelStore.getState().closeOtherSurfaces(rightPanelRef, surface.id);
+              selectSurfaceInUrl(surface);
+            }}
+            onCloseSurfacesToRight={(surface) => {
+              useRightPanelStore.getState().closeSurfacesToRight(rightPanelRef, surface.id);
+              selectActiveSurfaceInUrl();
+            }}
+            onCloseAllSurfaces={() => {
+              useRightPanelStore.getState().closeAllSurfaces(rightPanelRef);
+              selectSurfaceInUrl(null);
+            }}
             onMoveSurfaces={(surfaceIds, targetId) =>
               useRightPanelStore.getState().moveSurfaces(rightPanelRef, surfaceIds, targetId)
             }
@@ -492,22 +642,24 @@ export function ProjectBoardsPage() {
                       scope: renderedSurface.scope,
                       key: renderedSurface.key,
                     })}
-                    onSelectPullRequest={(reference) =>
+                    onSelectPullRequest={(reference) => {
                       useRightPanelStore.getState().openPullRequest(rightPanelRef, {
                         projectId: reference.projectId,
                         repository: reference.repository,
                         number: reference.number,
                         ...(reference.host === undefined ? {} : { host: reference.host }),
                         environmentId: panelEnvironmentId,
-                      })
-                    }
-                    onSelectIssue={({ host, ...reference }) =>
+                      });
+                      selectActiveSurfaceInUrl();
+                    }}
+                    onSelectIssue={({ host, ...reference }) => {
                       useRightPanelStore.getState().openIssue(rightPanelRef, {
                         ...reference,
                         ...(host === undefined ? {} : { host }),
                         environmentId: panelEnvironmentId,
-                      })
-                    }
+                      });
+                      selectActiveSurfaceInUrl();
+                    }}
                   />
                 </Suspense>
               ) : (
@@ -609,7 +761,7 @@ function IterationSelect({
   );
 }
 
-function BoardColumns({
+export function BoardColumns({
   environmentId,
   owner,
   board,
@@ -623,7 +775,7 @@ function BoardColumns({
   iteration: string | undefined;
   /** The panel tab showing, whose card is highlighted. */
   shownSurface: RightPanelSurface | null;
-  onOpenItem: (item: ProjectBoardItem, event: MouseEvent) => void;
+  onOpenItem: (item: ProjectBoardItem, event: OpenEvent) => void;
 }) {
   const gt = useGT();
   const m = useMessages();
@@ -632,7 +784,8 @@ function BoardColumns({
   const [moved, setMoved] = useState<ReadonlyMap<string, string>>(new Map());
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(KeyboardSensor),
+    // Enter opens the focused card, so only Space picks it up.
+    useSensor(KeyboardSensor, { keyboardCodes: BOARD_KEYBOARD_CODES }),
   );
   const status = statusFieldOf(board);
   const iterationField = iterationFieldOf(board);
@@ -709,7 +862,7 @@ function BoardColumns({
       onDragEnd={onDragEnd}
       accessibility={{
         screenReaderInstructions: {
-          draggable: gt`To pick up a card, press Space or Enter. Use the arrow keys to move it to another column, Space or Enter to drop it, and Escape to cancel.`,
+          draggable: gt`Press Enter to open a card's details. To pick up a card, press Space. Use the arrow keys to move it to another column, Space or Enter to drop it, and Escape to cancel.`,
         },
       }}
     >
@@ -751,6 +904,12 @@ function BoardColumns({
     </DndContext>
   );
 }
+
+const BOARD_KEYBOARD_CODES = {
+  start: [KeyboardCode.Space],
+  cancel: [KeyboardCode.Esc],
+  end: [KeyboardCode.Space, KeyboardCode.Enter, KeyboardCode.Tab],
+};
 
 // The column under the pointer wins; keyboard drags have no pointer, so they
 // fall back to the column the card overlaps most.
@@ -823,7 +982,7 @@ function BoardCard({
 }: {
   item: ProjectBoardItem;
   shown: boolean;
-  onOpen: (event: MouseEvent) => void;
+  onOpen: (event: OpenEvent) => void;
   iterationField: IterationField | null;
   onIteration: (iterationId: string | null) => void;
 }) {
@@ -862,6 +1021,14 @@ function BoardCard({
         const target = event.target;
         if (!(target instanceof Element) || !event.currentTarget.contains(target)) return;
         if (target.closest("button, a") !== null) return;
+        onOpen(event);
+      }}
+      onKeyDown={(event) => {
+        listeners?.onKeyDown?.(event);
+        // Enter during a keyboard drag drops the card; the card's own buttons keep their Enter.
+        if (event.key !== "Enter" || event.defaultPrevented || isDragging) return;
+        if (event.target !== event.currentTarget) return;
+        event.preventDefault();
         onOpen(event);
       }}
       style={

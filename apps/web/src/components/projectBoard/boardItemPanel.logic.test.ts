@@ -12,6 +12,7 @@ import {
   boardItemIssueGhost,
   boardItemPanelTarget,
   boardItemShownBy,
+  boardSelectionPanelTarget,
 } from "./boardItemPanel.logic";
 
 const environmentId = EnvironmentId.make("env");
@@ -93,6 +94,37 @@ describe("boardItemPanelTarget", () => {
     expect(
       boardItemPanelTarget(item("redacted", "acme/web", 1), environmentId, projects),
     ).toBeNull();
+  });
+});
+
+describe("boardSelectionPanelTarget", () => {
+  it("opens a board link's item with the access its card would have", () => {
+    const projects = [githubProject("web", "acme", "web")];
+    expect(
+      boardSelectionPanelTarget(
+        { kind: "issue", repo: "acme/web", item: 7 },
+        environmentId,
+        projects,
+      ),
+    ).toMatchObject({
+      kind: "issue",
+      issue: { environmentId, projectId: "web", scope: "acme/web", key: "7" },
+    });
+    expect(
+      boardSelectionPanelTarget(
+        { kind: "pull-request", repo: "other/lib", item: 12 },
+        environmentId,
+        projects,
+      ),
+    ).toMatchObject({
+      kind: "pull-request",
+      pullRequest: { environmentId, projectId: "web", repository: "other/lib", number: 12 },
+    });
+    expect(
+      boardSelectionPanelTarget({ kind: "issue", repo: "acme/web", item: 7 }, environmentId, [
+        localProject,
+      ]),
+    ).toEqual({ kind: "external", url: "https://github.com/acme/web/issues/7" });
   });
 });
 

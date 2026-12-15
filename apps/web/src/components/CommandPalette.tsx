@@ -192,6 +192,7 @@ import {
   useCommandPaletteStore,
 } from "../commandPaletteStore";
 import {
+  BOARDS_PANEL_REF,
   ISSUES_PANEL_REF,
   PULL_REQUESTS_PANEL_REF,
   selectActiveRightPanel,
@@ -573,6 +574,16 @@ function OpenCommandPaletteDialog(props: {
   const issuesPanelEnvironmentId =
     environments.find((environment) => environment.serverConfig?.environment.capabilities.issues)
       ?.environmentId ?? null;
+  const boardsPanelEnvironmentId =
+    environments.find(
+      (environment) => environment.serverConfig?.environment.capabilities.projectBoards,
+    )?.environmentId ?? null;
+  const pagePanelEnvironmentId =
+    pathname === "/issues"
+      ? issuesPanelEnvironmentId
+      : pathname === "/boards"
+        ? boardsPanelEnvironmentId
+        : null;
   const referencePanelRef =
     pathname === "/pull-requests"
       ? environments.some((environment) => environment.serverConfig !== null)
@@ -582,11 +593,15 @@ function OpenCommandPaletteDialog(props: {
         ? issuesPanelEnvironmentId !== null
           ? ISSUES_PANEL_REF
           : null
-        : activeThread
-          ? scopeThreadRef(activeThread.environmentId, activeThread.id)
-          : paletteRouteTarget?.kind === "draft" && activeDraftThread?.threadId
-            ? scopeThreadRef(activeDraftThread.environmentId, activeDraftThread.threadId)
-            : null;
+        : pathname === "/boards"
+          ? boardsPanelEnvironmentId !== null
+            ? BOARDS_PANEL_REF
+            : null
+          : activeThread
+            ? scopeThreadRef(activeThread.environmentId, activeThread.id)
+            : paletteRouteTarget?.kind === "draft" && activeDraftThread?.threadId
+              ? scopeThreadRef(activeDraftThread.environmentId, activeDraftThread.threadId)
+              : null;
   const activeCopyThreadOrDraft =
     activeThread ?? (paletteRouteTarget?.kind === "draft" ? activeDraftThread : null);
   const activeCopyProject = activeCopyThreadOrDraft
@@ -605,11 +620,14 @@ function OpenCommandPaletteDialog(props: {
   );
   const activeThreadReferenceCopyTarget = useActiveCopyReferenceTarget({
     panelRef: referencePanelRef,
-    fallbackEnvironmentId: pathname === "/issues" ? issuesPanelEnvironmentId : null,
+    fallbackEnvironmentId: pagePanelEnvironmentId,
     workspaceRoot:
       activeCopyThreadOrDraft?.worktreePath ?? activeCopyProject?.workspaceRoot ?? null,
     thread:
-      pathname === "/pull-requests" || pathname === "/issues" || !activeThread
+      pathname === "/pull-requests" ||
+      pathname === "/issues" ||
+      pathname === "/boards" ||
+      !activeThread
         ? null
         : {
             threadRef: scopeThreadRef(activeThread.environmentId, activeThread.id),

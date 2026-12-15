@@ -11,6 +11,8 @@ import {
 import type { IssueGhostSeed } from "~/components/issue/IssueDetailGhost";
 import type { IssueSurfaceTarget, RightPanelSurface } from "~/rightPanelStore";
 
+import type { BoardSelection } from "./projectBoardsSearch.logic";
+
 interface BoardProject {
   readonly id: ProjectId;
   readonly environmentId: EnvironmentId;
@@ -58,8 +60,28 @@ export function boardItemPanelTarget(
   if (item.kind !== "issue" && item.kind !== "pull-request") return null;
   const url = boardItemUrl(item);
   if (url === null) return null;
+  return panelTargetFor(item.kind, url, environmentId, projects);
+}
+
+/** Where a board URL's selection opens, by the same rules as its card. */
+export function boardSelectionPanelTarget(
+  selection: BoardSelection,
+  environmentId: EnvironmentId,
+  projects: ReadonlyArray<BoardProject>,
+): BoardItemPanelTarget {
+  const path = selection.kind === "issue" ? "issues" : "pull";
+  const url = `https://github.com/${selection.repo}/${path}/${selection.item}`;
+  return panelTargetFor(selection.kind, url, environmentId, projects);
+}
+
+function panelTargetFor(
+  kind: "issue" | "pull-request",
+  url: string,
+  environmentId: EnvironmentId,
+  projects: ReadonlyArray<BoardProject>,
+): BoardItemPanelTarget {
   const candidates = projects.filter((project) => project.environmentId === environmentId);
-  if (item.kind === "issue") {
+  if (kind === "issue") {
     const target = resolveIssueLinkTarget({ url, projects: candidates });
     if (target === null) return { kind: "external", url };
     return {

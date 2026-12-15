@@ -33,6 +33,7 @@ import {
   reopenClosedView,
 } from "../reopenClosedView";
 import {
+  BOARDS_PANEL_REF,
   ISSUES_PANEL_REF,
   PULL_REQUESTS_PANEL_REF,
   selectActiveRightPanel,
@@ -58,6 +59,10 @@ import {
 import { toastManager } from "./ui/toast";
 import { readIssueListPreferences } from "./issue/issueListPreferences";
 import { readPullRequestListPreferences } from "./pullRequest/pullRequestListPreferences";
+import {
+  boardSearchSelectionFor,
+  projectBoardsSearchFromUrl,
+} from "./projectBoard/projectBoardsSearch.logic";
 import { readWorkflowEnvironmentIds } from "./workflows/useWorkflowEnvironmentIds";
 
 declare module "@tanstack/react-router" {
@@ -86,6 +91,10 @@ const isGlobalPullRequests = (ref: ScopedThreadRef) =>
   scopedThreadKey(ref) === scopedThreadKey(PULL_REQUESTS_PANEL_REF);
 const isGlobalIssues = (ref: ScopedThreadRef) =>
   scopedThreadKey(ref) === scopedThreadKey(ISSUES_PANEL_REF);
+const isGlobalBoards = (ref: ScopedThreadRef) =>
+  scopedThreadKey(ref) === scopedThreadKey(BOARDS_PANEL_REF);
+const isGlobalPagePanel = (ref: ScopedThreadRef) =>
+  isGlobalPullRequests(ref) || isGlobalIssues(ref) || isGlobalBoards(ref);
 
 /** The runs the Workflows page can open, or null when the list does not arrive. */
 const readWorkflowRunIds = (environmentId: EnvironmentId) =>
@@ -180,7 +189,7 @@ export function ReopenClosedViewShortcut() {
           panel,
         };
       }
-      if (isGlobalPullRequests(ref) || isGlobalIssues(ref)) {
+      if (isGlobalPagePanel(ref)) {
         return {
           environmentKnown: true,
           catalogReady: true,
@@ -234,8 +243,7 @@ export function ReopenClosedViewShortcut() {
         const ref = restore.threadRef;
         const key = scopedThreadKey(ref);
         if (
-          isGlobalPullRequests(ref) ||
-          isGlobalIssues(ref) ||
+          isGlobalPagePanel(ref) ||
           ownerFamilies.has(key) ||
           readThreadShell(ref) !== null ||
           useComposerDraftStore.getState().getDraftThreadByRef(ref) !== null
@@ -257,11 +265,12 @@ export function ReopenClosedViewShortcut() {
     const ref = restore.threadRef;
     const globalPullRequests = isGlobalPullRequests(ref);
     const globalIssues = isGlobalIssues(ref);
+    const globalBoards = isGlobalBoards(ref);
     const workflowRun =
       restore.kind === "panel-tab" && restore.surface.kind === "workflow-run"
         ? restore.surface
         : null;
-    const thread = globalPullRequests || globalIssues || workflowRun ? null : readThreadShell(ref);
+    const thread = isGlobalPagePanel(ref) || workflowRun ? null : readThreadShell(ref);
     if (!workflowRun) {
       const owner = thread ?? drafts.getDraftThreadByRef(ref) ?? familyRow(ownerFamilies, ref);
       const project = owner
@@ -285,6 +294,20 @@ export function ReopenClosedViewShortcut() {
       destination = linkOptions({
         to: "/workflows",
         search: { env: workflowRun.environmentId, run: workflowRun.runId },
+      });
+    } else if (globalBoards) {
+      const selected = selectSelectedRightPanelSurface(
+        useRightPanelStore.getState().byThreadKey,
+        ref,
+      );
+      // Already on the boards page, the board, owner and iteration it shows stay.
+      const { location } = router.state;
+      destination = linkOptions({
+        to: "/boards",
+        search: {
+          ...(location.pathname === "/boards" ? projectBoardsSearchFromUrl(location.search) : {}),
+          ...boardSearchSelectionFor(selected),
+        },
       });
     } else if (globalPullRequests || globalIssues) {
       const selected = selectSelectedRightPanelSurface(

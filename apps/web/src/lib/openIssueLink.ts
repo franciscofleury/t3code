@@ -8,7 +8,13 @@ import { useNavigate } from "@tanstack/react-router";
 import type { MouseEvent } from "react";
 
 import { readIssueListPreferences } from "../components/issue/issueListPreferences";
-import { ISSUES_PANEL_REF, PULL_REQUESTS_PANEL_REF, useRightPanelStore } from "../rightPanelStore";
+import { boardSearchSelectionFor } from "../components/projectBoard/projectBoardsSearch.logic";
+import {
+  BOARDS_PANEL_REF,
+  ISSUES_PANEL_REF,
+  PULL_REQUESTS_PANEL_REF,
+  useRightPanelStore,
+} from "../rightPanelStore";
 import { useProjects, useServerConfigs } from "../state/entities";
 
 /**
@@ -57,6 +63,18 @@ export function useOpenIssueLink(
       key: target.ref.key,
       url: targetUrl,
     };
+    // The boards page keeps its tabs beside the board, and names the active one in its URL.
+    if (resolvedPanelRef === BOARDS_PANEL_REF) {
+      useRightPanelStore.getState().openIssue(BOARDS_PANEL_REF, { ...surface, environmentId });
+      void navigate({
+        to: "/boards",
+        search: (previous) => ({
+          ...previous,
+          ...boardSearchSelectionFor({ kind: "issue", ...surface }),
+        }),
+      });
+      return true;
+    }
     // A list page's panel is the Issues page's: the pull request list's own panel shows pull
     // requests only. Opening the tab here, not only through the URL, also brings back one that
     // is already open.
