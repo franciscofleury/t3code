@@ -40,7 +40,7 @@ Run from the checkout that built the AppImage. `VACUUM INTO` through a read-only
 ```sh
 APPIMAGE="$PWD/release/T3-Code-<version>-x86_64.AppImage"
 SB=$(mktemp -d -t t3-boards-sandbox.XXXXXX)
-mkdir -p "$SB/home/userdata" "$SB/profile" "$SB/workflows"
+mkdir -p "$SB/home/userdata" "$SB/profile" "$SB/workflows" "$SB/xdg-data"
 (cd apps/server && node -e '
 const { DatabaseSync } = require("node:sqlite");
 const [source, copy] = process.argv.slice(1);
@@ -174,8 +174,8 @@ outside() {
     git -C "$repo" --no-optional-locks status --porcelain
     git -C "$repo" worktree list --porcelain
   done < "$SB/repos.txt"
-  ls -l --time-style=full-iso ~/.local/share/applications
-  sha256sum ~/.local/share/applications/*.desktop ~/.local/bin/t3 ~/.t3/bin/t3 \
+  ls -l --time-style=full-iso ~/.local/share/applications ~/.local/share/icons
+  sha256sum ~/.local/share/applications/*.desktop ~/.local/share/icons/*.png ~/.local/bin/t3 ~/.t3/bin/t3 \
     ~/.t3/userdata/settings.json ~/.t3/userdata/desktop-settings.json ~/.t3/userdata/environment-id
   xdg-mime query default x-scheme-handler/t3code
 }
@@ -186,12 +186,13 @@ outside > "$SB/before.txt" 2>&1
 
 ```sh
 T3CODE_HOME="$SB/home" T3CODE_DESKTOP_PROFILE_DIR="$SB/profile" T3CODE_WORKFLOWS="$SB/workflows" \
+XDG_DATA_HOME="$SB/xdg-data" \
 T3CODE_DISABLE_AUTO_UPDATE=1 T3CODE_TELEMETRY_ENABLED=false DO_NOT_TRACK=1 \
   "$APPIMAGE" &
 PID=$!
 ```
 
-The profile directory gives the run its own Electron profile and single-instance lock, and keeps it away from the desktop entry and `t3code://`.
+The profile directory gives the run its own Electron profile and single-instance lock, and stops the URL handler from registering `t3code://`. `XDG_DATA_HOME` is needed as well: before Electron is ready, the app rewrites its desktop entry and the entry's icon under `~/.local/share` whatever the profile directory says.
 
 ### 7. Check
 
@@ -204,7 +205,7 @@ The profile directory gives the run its own Electron profile and single-instance
    (cd "$SB" && "$APPIMAGE" --appimage-extract >/dev/null && test ! -e squashfs-root/resources/app-update.yml && echo "no update feed")
    ```
 
-5. **Connect.** Settings offers T3 Connect sign-in (do not sign in), and `grep -c pk_live_ "$SB/squashfs-root/resources/app.asar"` is not 0.
+5. **Connect.** Settings offers T3 Connect sign-in (do not sign in), and `grep -ac pk_live_ "$SB/squashfs-root/resources/app.asar"` is not 0 (`-a`, because the archive is binary).
 
 Open no terminal and no thread. Quit from the app. If it hangs, stop only `$PID`, never a process found by name.
 

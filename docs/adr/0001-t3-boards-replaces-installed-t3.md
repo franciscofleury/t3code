@@ -11,4 +11,4 @@ T3 Boards (this fork's desktop build, with project boards) is the only T3 Code a
 
 - The first launch of T3 Boards migrates `~/.t3/userdata` to the fork's schema. The fallback release cannot open that database, so rollback means restoring the backup and losing what was done since.
 - T3 Boards takes over the stock desktop entry, `t3code://` links and Electron profile. Local builds have no update feed, so it never auto-updates to upstream; you update it by merging upstream and rebuilding.
-- `T3CODE_DESKTOP_PROFILE_DIR` stays, but only for sandboxed checks of a new build before it replaces the app. It gives the test run its own Electron profile and single-instance lock, and keeps it away from the desktop entry and `t3code://`. The everyday T3 Boards launch never sets it.
+- `T3CODE_DESKTOP_PROFILE_DIR` stays, but only for sandboxed checks of a new build before it replaces the app. It gives the test run its own Electron profile and single-instance lock, and stops `t3code://` registration; the sandbox also redirects `XDG_DATA_HOME`, since the app rewrites its desktop entry and icon before it reads the profile setting. The everyday T3 Boards launch never sets it.
