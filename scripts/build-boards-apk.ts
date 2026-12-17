@@ -10,11 +10,12 @@ import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
+import { Command } from "effect/cli";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import { androidSdk, prebuildAndroid } from "./mobile-native-client.ts";
 
-class BoardsApkError extends Schema.TaggedError<BoardsApkError>()("BoardsApkError", {
+export class BoardsApkError extends Schema.TaggedError<BoardsApkError>()("BoardsApkError", {
   message: Schema.String,
   cause: Schema.optional(Schema.Defect()),
 }) {}
@@ -59,7 +60,7 @@ const run = Effect.fn("boardsApk.run")(function* (
 }, Effect.scoped);
 
 /** Keystore path, alias and password; the password may come from a file so it stays out of shell history. */
-const readSigning = Effect.fn("boardsApk.readSigning")(function* (
+export const readSigning = Effect.fn("boardsApk.readSigning")(function* (
   environment: Record<string, string | undefined>,
 ) {
   const fs = yield* FileSystem.FileSystem;
@@ -117,7 +118,7 @@ const requireJdk = Effect.fn("boardsApk.requireJdk")(function* (
     });
 });
 
-const main = Effect.gen(function* () {
+export const buildBoardsApk = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const repo = path.resolve(import.meta.dirname, "..");
@@ -202,11 +203,15 @@ const main = Effect.gen(function* () {
   yield* Console.log(`${output} (${(Number(size) / 1024 / 1024).toFixed(1)} MiB)`);
 });
 
-main.pipe(
-  Effect.catchTags({
-    BoardsApkError: (error) =>
-      Console.error(error.message).pipe(Effect.andThen(Effect.sync(() => (process.exitCode = 1)))),
-  }),
-  Effect.provide(NodeServices.layer),
-  NodeRuntime.runMain,
+const command = Command.make("build-boards-apk", {}, () => buildBoardsApk).pipe(
+  Command.withDescription(
+    "Build the signed T3 Boards release APK into release/. Reads T3_BOARDS_KEYSTORE, T3_BOARDS_KEY_ALIAS and T3_BOARDS_KEYSTORE_PASSWORD[_FILE].",
+  ),
 );
+
+if (import.meta.main) {
+  Command.run(command, { version: "0.0.0" }).pipe(
+    Effect.provide(NodeServices.layer),
+    NodeRuntime.runMain,
+  );
+}
