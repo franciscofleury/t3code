@@ -4,6 +4,7 @@ import {
   type ProjectBoard,
   type ProjectBoardField,
   type ProjectBoardItem,
+  type ProjectBoardValue,
   type ProjectId,
   type RepositoryIdentity,
 } from "@t3tools/contracts";
@@ -69,6 +70,30 @@ export function boardColumns(
   }));
   const loose = byColumn.get(NO_STATUS) ?? [];
   return loose.length > 0 ? [{ id: NO_STATUS, title: null, items: loose }, ...columns] : columns;
+}
+
+/** Field values sent to the board but not yet read back, by item id then field id; null clears. */
+export type PendingChanges = ReadonlyMap<
+  string,
+  Readonly<Record<string, ProjectBoardValue | null>>
+>;
+
+/** The items as they will read once their pending changes land. */
+export function withPendingChanges(
+  items: ReadonlyArray<ProjectBoardItem>,
+  pending: PendingChanges,
+): ReadonlyArray<ProjectBoardItem> {
+  if (pending.size === 0) return items;
+  return items.map((item) => {
+    const changes = pending.get(item.id);
+    if (changes === undefined) return item;
+    const values = { ...item.values };
+    for (const [field, value] of Object.entries(changes)) {
+      if (value === null) delete values[field];
+      else values[field] = value;
+    }
+    return { ...item, values };
+  });
 }
 
 /**

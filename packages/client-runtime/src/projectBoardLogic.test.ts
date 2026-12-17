@@ -19,6 +19,7 @@ import {
   NO_STATUS,
   shownIteration,
   statusFieldOf,
+  withPendingChanges,
 } from "./projectBoardLogic.ts";
 
 const item = (kind: ProjectBoardItem["kind"], repository: string, number: number) =>
@@ -134,6 +135,30 @@ describe("iteration filter", () => {
     expect(itemsInIteration(items, sprint, sprint.iterations[1]).map((i) => i.number)).toEqual([2]);
     expect(itemsInIteration(items, sprint, null)).toEqual(items);
     expect(itemsInIteration(items, null, sprint.iterations[1])).toEqual(items);
+  });
+});
+
+describe("withPendingChanges", () => {
+  it("shows items with the changes still on their way to the board", () => {
+    const items = [inSprint(1, "s1"), inStatus(2, "todo"), inSprint(3, "s2")];
+    const pending = new Map([
+      ["issue-1", { sprint: { _tag: "iteration" as const, iterationId: "s2" } }],
+      ["issue-2", { status: { _tag: "single-select" as const, optionId: "done" } }],
+      ["issue-3", { sprint: null }],
+    ]);
+    const shown = withPendingChanges(items, pending);
+    expect(itemsInIteration(shown, sprint, sprint.iterations[1]).map((i) => i.number)).toEqual([1]);
+    expect(
+      boardColumns(status, shown, new Map()).map((column) => [
+        column.id,
+        column.items.map((i) => i.number),
+      ]),
+    ).toEqual([
+      [NO_STATUS, [1, 3]],
+      ["todo", []],
+      ["done", [2]],
+    ]);
+    expect(withPendingChanges(items, new Map())).toBe(items);
   });
 });
 
