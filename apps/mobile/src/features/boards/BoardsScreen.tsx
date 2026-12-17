@@ -7,10 +7,17 @@ import {
   iterationFieldOf,
   itemsInIteration,
   shownIteration,
+  boardItemStatus,
   statusFieldOf,
+  withPendingChanges,
 } from "@t3tools/client-runtime/project-board-logic";
 import { boardInput } from "@t3tools/client-runtime/state/project-boards";
-import { currentIteration, type ProjectBoard, type ProjectBoardItem } from "@t3tools/contracts";
+import {
+  currentIteration,
+  type EnvironmentId,
+  type ProjectBoard,
+  type ProjectBoardItem,
+} from "@t3tools/contracts";
 import { StackActions, useNavigation } from "@react-navigation/native";
 import { AsyncResult } from "effect/reactivity";
 import { useGT } from "gt-react-native";
@@ -22,6 +29,8 @@ import { AppActivityIndicator } from "../../components/ui/AppActivityIndicator";
 import { AppText as Text } from "../../components/ui/AppText";
 import { prompt as showTextInputDialog } from "../../components/ui/Dialog";
 import { EmptyState } from "../../components/ui/EmptyState";
+import type { MenuProps } from "../../components/ui/Menu.types";
+import { Toast } from "../../components/ui/Toast";
 import { tryOpenExternalUrl } from "../../lib/openExternalUrl";
 import { NativeWorkspaceTabActivityContext } from "../../native/v5-workspace-context";
 import type { ProjectBoardSelection } from "../../persistence/mobile-preferences";
@@ -40,11 +49,15 @@ import { SettingsScreen } from "../settings/components/SettingsScreen";
 import { BoardCard } from "./BoardCard";
 import { BoardColumnsPager } from "./BoardColumnsPager";
 import { BoardColumnsWide } from "./BoardColumnsWide";
+import { useBoardItemChanges, type BoardChangeFailure } from "./useBoardItemChanges";
 
 const WIDE_BOARD_MIN_WIDTH = 600;
 
 const OTHER_OWNER = "other-owner";
 const NO_MOVES: ReadonlyMap<string, string> = new Map();
+const STATUS_ACTION = "status:";
+const ITERATION_ACTION = "iteration:";
+const REMOVE_ITERATION = "remove-iteration";
 const today = () => new Date().toISOString().slice(0, 10);
 
 /** The Boards tab: one GitHub Projects board of the first connected environment that serves them. */
@@ -266,6 +279,8 @@ export function BoardsScreen() {
     ) : (
       <BoardBody
         key={`${environmentId}:${owner}:${board.number}`}
+        environmentId={environmentId}
+        owner={owner}
         board={board}
         iteration={iteration}
         refreshing={pull.refreshing}
@@ -338,6 +353,8 @@ function IterationMenu(props: {
 
 /** The columns of one board; the place a layout for wide windows is chosen. */
 function BoardBody(props: {
+  readonly environmentId: EnvironmentId;
+  readonly owner: string;
   readonly board: ProjectBoard;
   readonly iteration: string | undefined;
   readonly refreshing: boolean;
@@ -347,6 +364,7 @@ function BoardBody(props: {
 }) {
   const gt = useGT();
   const [width, setWidth] = useState(0);
+  const changes = useBoardItemChanges(props);
   const status = statusFieldOf(props.board);
   if (status === null) {
     return (
@@ -359,8 +377,72 @@ function BoardBody(props: {
   }
   const iterationField = iterationFieldOf(props.board);
   const shown = shownIteration(iterationField, props.iteration, today());
-  const items = itemsInIteration(props.board.items, iterationField, shown);
+  const items = itemsInIteration(
+    withPendingChanges(props.board.items, changes.pending),
+    iterationField,
+    shown,
+  );
   const columns = boardColumns(status, items, NO_MOVES);
+  const menuActions = (item: ProjectBoardItem): MenuProps["actions"] => {
+    const inStatus = boardItemStatus(status, item);
+    const iterationValue = iterationField === null ? undefined : item.values[iterationField.id];
+    const inIteration = iterationValue?._tag === "iteration" ? iterationValue.iterationId : null;
+    return [
+      {
+        id: "move",
+        title: gt`Move to…`,
+        subactions: status.options.map((option) => ({
+          id: `${STATUS_ACTION}${option.id}`,
+          title: option.name,
+          state: option.id === inStatus ? ("on" as const) : ("off" as const),
+        })),
+      },
+      ...(iterationField === null
+        ? []
+        : [
+            {
+              id: "iteration",
+              title: gt`Iteration…`,
+              subactions: [
+                ...iterationField.iterations
+                  .filter((iteration) => !iteration.completed || iteration.id === inIteration)
+                  .map((iteration) => ({
+                    id: `${ITERATION_ACTION}${iteration.id}`,
+                    title: iteration.title,
+                    state: iteration.id === inIteration ? ("on" as const) : ("off" as const),
+                  })),
+                ...(inIteration === null
+                  ? []
+                  : [{ id: REMOVE_ITERATION, title: gt`Remove from iteration` }]),
+              ],
+            },
+          ]),
+    ];
+  };
+  const onMenuAction = (item: ProjectBoardItem, id: string) => {
+    if (id.startsWith(STATUS_ACTION)) {
+      const optionId = id.slice(STATUS_ACTION.length);
+      if (optionId === boardItemStatus(status, item)) return;
+      changes.change(
+        item,
+        status,
+        { _tag: "single-select", optionId },
+        gt`The card could not be moved`,
+      );
+    } else if (iterationField !== null && id.startsWith(ITERATION_ACTION)) {
+      const iterationId = id.slice(ITERATION_ACTION.length);
+      const value = item.values[iterationField.id];
+      if (value?._tag === "iteration" && value.iterationId === iterationId) return;
+      changes.change(
+        item,
+        iterationField,
+        { _tag: "iteration", iterationId },
+        gt`The iteration could not be changed`,
+      );
+    } else if (iterationField !== null && id === REMOVE_ITERATION) {
+      changes.change(item, iterationField, null, gt`The iteration could not be changed`);
+    }
+  };
   // The board's own width, not the window's, so a sidebar beside it keeps the paged layout.
   const Layout = width >= WIDE_BOARD_MIN_WIDTH ? BoardColumnsWide : BoardColumnsPager;
   return (
@@ -368,7 +450,17 @@ function BoardBody(props: {
       {width === 0 ? null : (
         <Layout
           columns={columns}
-          renderCard={(item) => <BoardCard item={item} onOpen={props.onOpenItem} />}
+          renderCard={(item) => (
+            <BoardCard
+              item={item}
+              onOpen={props.onOpenItem}
+              menu={
+                changes.canChange
+                  ? { actions: menuActions(item), onAction: onMenuAction }
+                  : undefined
+              }
+            />
+          )}
           refreshing={props.refreshing}
           onRefresh={props.onRefresh}
           bottomInset={props.bottomInset}
@@ -381,6 +473,33 @@ function BoardBody(props: {
           }
         />
       )}
+      {changes.failure === null ? null : (
+        <FailureToast
+          failure={changes.failure}
+          onDismiss={changes.dismissFailure}
+          bottom={props.bottomInset}
+        />
+      )}
+    </View>
+  );
+}
+
+function FailureToast(props: {
+  readonly failure: BoardChangeFailure;
+  readonly onDismiss: () => void;
+  readonly bottom: number;
+}) {
+  const { failure, onDismiss } = props;
+  return (
+    <View className="absolute inset-x-4 z-50" style={{ bottom: props.bottom }}>
+      <Toast
+        key={`${failure.title}:${failure.detail}`}
+        message={failure.title}
+        description={failure.detail}
+        tone="danger"
+        dismissMode="swipe"
+        onDismiss={onDismiss}
+      />
     </View>
   );
 }

@@ -5,6 +5,8 @@ import { Pressable, View } from "react-native";
 
 import { SymbolView, type AppSymbolName } from "../../components/ui/AppSymbol";
 import { AppText as Text } from "../../components/ui/AppText";
+import { Menu } from "../../components/ui/Menu";
+import type { MenuProps } from "../../components/ui/Menu.types";
 import { issueStatus } from "../issues/issuePresentation";
 import { ListRowLabel } from "../pull-requests/PullRequestListRow";
 import { PullRequestAvatar } from "../pull-requests/PullRequestPresentation";
@@ -32,6 +34,11 @@ function useItemGlyph(item: ProjectBoardItem): {
 export const BoardCard = memo(function BoardCard(props: {
   readonly item: ProjectBoardItem;
   readonly onOpen: (item: ProjectBoardItem) => void;
+  /** The card's menu, left out when the item cannot be changed. */
+  readonly menu?: {
+    readonly actions: MenuProps["actions"];
+    readonly onAction: (item: ProjectBoardItem, id: string) => void;
+  };
 }) {
   const gt = useGT();
   const { item } = props;
@@ -58,6 +65,23 @@ export const BoardCard = memo(function BoardCard(props: {
         >
           {title}
         </Text>
+        {props.menu === undefined ? null : (
+          <Menu
+            title={title}
+            accessibilityLabel={gt`Change ${{ title }}`}
+            actions={props.menu.actions}
+            onPressAction={({ nativeEvent }) => props.menu?.onAction(item, nativeEvent.event)}
+          >
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={gt`Change ${{ title }}`}
+              hitSlop={10}
+              className="-my-0.5"
+            >
+              <SymbolView name="ellipsis.circle" size={18} tintColorClassName="accent-icon-muted" />
+            </Pressable>
+          </Menu>
+        )}
       </View>
       {reference !== null || item.labels.length > 0 || item.assignees.length > 0 ? (
         <View className="flex-row items-center gap-1.5">
