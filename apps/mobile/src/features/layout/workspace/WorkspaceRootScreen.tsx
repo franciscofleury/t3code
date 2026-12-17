@@ -193,8 +193,11 @@ function WorkspaceRootContent() {
           }}
         />
         <SafeAreaInsetsContext value={compactTabs ? { ...insets, bottom: 0 } : insets}>
-          {/* Usage draws its own header, and skips its body itself. */}
-          {headerOnly && (settingsOpen || state.selectedTab !== "usage") ? null : settingsOpen ? (
+          {/* Usage and Boards draw their own header, and skip their body themselves. */}
+          {headerOnly &&
+          (settingsOpen ||
+            (state.selectedTab !== "usage" &&
+              state.selectedTab !== "boards")) ? null : settingsOpen ? (
             <WorkspaceSettingsList />
           ) : enabled.length === 0 ? (
             <WorkspaceNoTabs />
