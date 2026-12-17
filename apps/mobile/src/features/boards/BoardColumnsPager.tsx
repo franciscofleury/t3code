@@ -2,7 +2,7 @@ import { LegendList } from "@legendapp/list/react-native";
 import type { BoardColumn } from "@t3tools/client-runtime/project-board-logic";
 import type { ProjectBoardItem } from "@t3tools/contracts";
 import { useGT } from "gt-react-native";
-import { useRef, useState, type ReactElement, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { Platform, Pressable, ScrollView, View, type ScrollViewInstance } from "react-native";
 
 import { AppText as Text } from "../../components/ui/AppText";
@@ -32,19 +32,18 @@ export function BoardColumnsPager(props: BoardColumnsLayoutProps) {
   const pager = useRef<ScrollViewInstance>(null);
   const strip = useRef<ScrollViewInstance>(null);
   const [width, setWidth] = useState(0);
-  const [page, setPage] = useState(0);
-  const active = Math.min(page, Math.max(0, props.columns.length - 1));
+  // By column, so a move that adds or removes the no-status column keeps the same column shown.
+  const [shown, setShown] = useState({ id: props.columns[0]?.id, index: 0 });
+  const found = props.columns.findIndex((column) => column.id === shown.id);
+  const active = found >= 0 ? found : Math.min(shown.index, Math.max(0, props.columns.length - 1));
+  const show = (index: number) => setShown({ id: props.columns[index]?.id, index });
 
   const pillX = useRef<number[]>([]);
-  // Keeps the shown column's name in view in the strip.
-  const show = (index: number) => {
-    setPage(index);
-    strip.current?.scrollTo({ x: Math.max(0, (pillX.current[index] ?? 0) - 16), animated: true });
-  };
-  const jump = (index: number) => {
-    show(index);
-    pager.current?.scrollTo({ x: index * width, animated: true });
-  };
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the native pager and strip keep their own offsets; move them when the shown column's index changes
+  useEffect(() => {
+    pager.current?.scrollTo({ x: active * width, animated: true });
+    strip.current?.scrollTo({ x: Math.max(0, (pillX.current[active] ?? 0) - 16), animated: true });
+  }, [active, width]);
 
   return (
     <View className="flex-1" onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
@@ -60,7 +59,7 @@ export function BoardColumnsPager(props: BoardColumnsLayoutProps) {
             key={column.id}
             accessibilityRole="tab"
             accessibilityState={{ selected: index === active }}
-            onPress={() => jump(index)}
+            onPress={() => show(index)}
             onLayout={(event) => {
               pillX.current[index] = event.nativeEvent.layout.x;
             }}
