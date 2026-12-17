@@ -15,6 +15,7 @@ vi.mock("../../scripts/lib/public-config.ts", () => ({
         "EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY",
         "EXPO_PUBLIC_CLERK_JWT_TEMPLATE",
         "EXPO_PUBLIC_CLERK_GOOGLE_ANDROID_CLIENT_ID",
+        "T3CODE_ANDROID_GOOGLE_SERVICES_FILE",
       ].flatMap((key) => (process.env[key] === undefined ? [] : [[key, process.env[key]]])),
     ),
 }));
@@ -64,6 +65,7 @@ it("builds T3 Boards without T3 Connect, push, app links or updates", async () =
   vi.stubEnv("EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY", "pk_live_example");
   vi.stubEnv("EXPO_PUBLIC_CLERK_JWT_TEMPLATE", "relay");
   vi.stubEnv("EXPO_PUBLIC_CLERK_GOOGLE_ANDROID_CLIENT_ID", "android-client");
+  vi.stubEnv("T3CODE_ANDROID_GOOGLE_SERVICES_FILE", "./google-services.json");
   const config = await loadConfig("boards");
 
   expect(config.name).toBe("T3 Boards");
@@ -80,12 +82,14 @@ it("builds T3 Boards without T3 Connect, push, app links or updates", async () =
   expect(config.extra?.relay).toEqual({ url: null });
   expect(config.extra?.EXPO_PUBLIC_CLERK_GOOGLE_ANDROID_CLIENT_ID).toBeUndefined();
   expect(config.android?.intentFilters ?? []).toEqual([]);
+  expect(config.android?.googleServicesFile).toBeUndefined();
   expect(config.updates).toEqual({ enabled: false });
 });
 
 it("keeps T3 Connect, push, app links and updates for the T3 Code variants", async () => {
   vi.stubEnv("T3CODE_RELAY_URL", "https://relay.example.com");
   vi.stubEnv("EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY", "pk_live_example");
+  vi.stubEnv("T3CODE_ANDROID_GOOGLE_SERVICES_FILE", "./google-services.json");
   const config = await loadConfig("production");
 
   expect(pluginNames(config)).toEqual(
@@ -94,4 +98,5 @@ it("keeps T3 Connect, push, app links and updates for the T3 Code variants", asy
   expect(config.extra?.clerk?.publishableKey).toBe("pk_live_example");
   expect(config.updates?.enabled).toBe(true);
   expect(config.android?.icon).not.toContain("boards");
+  expect(config.android?.googleServicesFile).toBe("./google-services.json");
 });
