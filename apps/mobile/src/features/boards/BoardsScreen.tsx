@@ -14,7 +14,7 @@ import { currentIteration, type ProjectBoard, type ProjectBoardItem } from "@t3t
 import { StackActions, useNavigation } from "@react-navigation/native";
 import { AsyncResult } from "effect/reactivity";
 import { useGT } from "gt-react-native";
-import { use, type ReactNode } from "react";
+import { use, useState, type ReactNode } from "react";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -39,6 +39,9 @@ import { useWorkspaceTabControls } from "../layout/workspace/WorkspaceTabsContex
 import { SettingsScreen } from "../settings/components/SettingsScreen";
 import { BoardCard } from "./BoardCard";
 import { BoardColumnsPager } from "./BoardColumnsPager";
+import { BoardColumnsWide } from "./BoardColumnsWide";
+
+const WIDE_BOARD_MIN_WIDTH = 600;
 
 const OTHER_OWNER = "other-owner";
 const NO_MOVES: ReadonlyMap<string, string> = new Map();
@@ -343,6 +346,7 @@ function BoardBody(props: {
   readonly bottomInset: number;
 }) {
   const gt = useGT();
+  const [width, setWidth] = useState(0);
   const status = statusFieldOf(props.board);
   if (status === null) {
     return (
@@ -357,20 +361,26 @@ function BoardBody(props: {
   const shown = shownIteration(iterationField, props.iteration, today());
   const items = itemsInIteration(props.board.items, iterationField, shown);
   const columns = boardColumns(status, items, NO_MOVES);
+  // The board's own width, not the window's, so a sidebar beside it keeps the paged layout.
+  const Layout = width >= WIDE_BOARD_MIN_WIDTH ? BoardColumnsWide : BoardColumnsPager;
   return (
-    <BoardColumnsPager
-      columns={columns}
-      renderCard={(item) => <BoardCard item={item} onOpen={props.onOpenItem} />}
-      refreshing={props.refreshing}
-      onRefresh={props.onRefresh}
-      bottomInset={props.bottomInset}
-      footer={
-        props.board.truncated ? (
-          <Text className="px-4 pt-2 text-center text-xs text-foreground-muted">
-            {gt`This project has more items than the board shows.`}
-          </Text>
-        ) : null
-      }
-    />
+    <View className="flex-1" onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
+      {width === 0 ? null : (
+        <Layout
+          columns={columns}
+          renderCard={(item) => <BoardCard item={item} onOpen={props.onOpenItem} />}
+          refreshing={props.refreshing}
+          onRefresh={props.onRefresh}
+          bottomInset={props.bottomInset}
+          footer={
+            props.board.truncated ? (
+              <Text className="px-4 pt-2 text-center text-xs text-foreground-muted">
+                {gt`This project has more items than the board shows.`}
+              </Text>
+            ) : null
+          }
+        />
+      )}
+    </View>
   );
 }

@@ -111,7 +111,8 @@ export function BoardColumnsPager(props: BoardColumnsLayoutProps) {
   );
 }
 
-function ColumnCards(props: BoardColumnsLayoutProps & { readonly column: BoardColumn }) {
+/** One column's cards, scrolled vertically with pull to refresh. */
+export function ColumnCards(props: BoardColumnsLayoutProps & { readonly column: BoardColumn }) {
   const gt = useGT();
   return (
     <LegendList
