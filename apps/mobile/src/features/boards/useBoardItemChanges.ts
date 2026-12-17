@@ -9,7 +9,7 @@ import type {
   ProjectBoardValue,
 } from "@t3tools/contracts";
 import { useMessages } from "gt-react-native";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { projectBoardEnvironment } from "../../state/project-boards";
 import { useAtomCommand } from "../../state/use-atom-command";
@@ -22,8 +22,7 @@ export interface BoardChangeFailure {
 
 const FAILURE_SHOWN_MS = 5_000;
 
-const fieldKey = (item: ProjectBoardItem, field: ProjectBoardField) =>
-  `${item.id}\u0000${field.id}`;
+const fieldKey = (itemId: string, fieldId: string) => `${itemId}\u0000${fieldId}`;
 
 /**
  * Field changes made from the board's cards, shown before the board reads them back. A change
@@ -41,6 +40,9 @@ export function useBoardItemChanges(props: {
   );
   const [pending, setPending] = useState<PendingChanges>(new Map());
   const [inFlight, setInFlight] = useState<ReadonlySet<string>>(new Set());
+  // The newest request per item and field; an older one settling must not undo a newer change.
+  const latestRequest = useRef(new Map<string, number>());
+  const requestCount = useRef(0);
   const [failure, setFailure] = useState<BoardChangeFailure | null>(null);
   const [readBoard, setReadBoard] = useState(props.board);
   if (readBoard !== props.board) {
@@ -54,7 +56,9 @@ export function useBoardItemChanges(props: {
     value: ProjectBoardValue | null,
     failureTitle: string,
   ) => {
-    const key = fieldKey(item, field);
+    const key = fieldKey(item.id, field.id);
+    const request = ++requestCount.current;
+    latestRequest.current.set(key, request);
     setPending((current) =>
       new Map(current).set(item.id, { ...current.get(item.id), [field.id]: value }),
     );
@@ -67,6 +71,8 @@ export function useBoardItemChanges(props: {
         changes: [{ field: field.id, value: wireValue(value) }],
       },
     });
+    if (latestRequest.current.get(key) !== request) return;
+    latestRequest.current.delete(key);
     setInFlight((current) => {
       const next = new Set(current);
       next.delete(key);
@@ -113,7 +119,7 @@ function dropChanges(pending: PendingChanges, drop: (key: string) => boolean): P
   const next = new Map<string, Record<string, ProjectBoardValue | null>>();
   for (const [itemId, changes] of pending) {
     const kept = Object.fromEntries(
-      Object.entries(changes).filter(([fieldId]) => !drop(`${itemId}\u0000${fieldId}`)),
+      Object.entries(changes).filter(([fieldId]) => !drop(fieldKey(itemId, fieldId))),
     );
     if (Object.keys(kept).length > 0) next.set(itemId, kept);
   }
