@@ -787,6 +787,10 @@
       "types": "./src/issueLinks.ts",
       "default": "./src/issueLinks.ts"
     },
+    "./project-board-logic": {
+      "types": "./src/projectBoardLogic.ts",
+      "default": "./src/projectBoardLogic.ts"
+    },
     "./issue-selection": {
       "types": "./src/issueSelection.ts",
       "default": "./src/issueSelection.ts"

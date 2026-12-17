@@ -16,7 +16,7 @@ import type {
 } from "@t3tools/contracts";
 import { AsyncResult } from "effect/reactivity";
 import { T, useGT, useMessages, Var, plural, part } from "gt-react-native";
-import { useContext, useState } from "react";
+import { useContext, useState, type ReactNode } from "react";
 import { Platform, Pressable, Share, View } from "react-native";
 import { tryOpenExternalUrl } from "../../lib/openExternalUrl";
 import { KeyboardStickyView } from "react-native-keyboard-controller";
@@ -62,6 +62,7 @@ import { PullRequestSectionHeading } from "../pull-requests/PullRequestSectionHe
 import { pullRequestStatus } from "../pull-requests/pullRequestStatus";
 import { usePullRequestConnected } from "../pull-requests/usePullRequestConnected";
 import { IssueCommentComposer } from "./IssueCommentComposer";
+import { IssueIterationRow } from "./IssueIterationRow";
 import { issueIdentity, issueParamsKey, issueTarget, type IssueParams } from "./issueParams";
 import {
   IssueLabelPill,
@@ -154,6 +155,7 @@ function IssueIdentity(props: {
   readonly onMove: (state: string) => void;
   readonly onEditLabels: () => void;
   readonly onEditAssignees: () => void;
+  readonly children?: ReactNode;
 }) {
   const gt = useGT();
   const { issue, access } = props;
@@ -242,6 +244,7 @@ function IssueIdentity(props: {
           />
         ) : null}
       </View>
+      {props.children}
     </View>
   );
 }
@@ -723,7 +726,18 @@ function IssueRoute({ params }: { readonly params: IssueParams }) {
                   onMove={moveTo}
                   onEditLabels={() => navigation.navigate("IssueLabels", identity)}
                   onEditAssignees={() => navigation.navigate("IssueAssignees", identity)}
-                />
+                >
+                  {params.tracker === "github" && /^[1-9]\d*$/.test(params.issueKey) ? (
+                    <IssueIterationRow
+                      issue={{
+                        environmentId: target.environmentId,
+                        host: params.host || undefined,
+                        repository: params.scope,
+                        number: Number(params.issueKey),
+                      }}
+                    />
+                  ) : null}
+                </IssueIdentity>
                 {mutationError || olderCommentsError || (detail && detailQuery.error) ? (
                   <Text selectable className="text-sm text-danger-foreground">
                     {mutationError ?? olderCommentsError ?? detailQuery.error}

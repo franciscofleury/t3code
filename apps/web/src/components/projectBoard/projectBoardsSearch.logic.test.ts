@@ -5,27 +5,9 @@ import type { IssueSurface, PullRequestSurface } from "~/rightPanelStore";
 import {
   boardSearchSelectionFor,
   boardSelectionOf,
-  githubOwnersOf,
   NO_BOARD_SELECTION,
   projectBoardsSearchFromUrl,
 } from "./projectBoardsSearch.logic";
-
-const project = (provider: string | null, owner: string | null) => ({
-  repositoryIdentity: provider === null ? null : { provider, owner },
-});
-
-it("lists GitHub owners of projects, most used first", () => {
-  expect(
-    githubOwnersOf([
-      project("github", "acme"),
-      project("github", "beswarmdev"),
-      project("github", "beswarmdev"),
-      project("gitlab", "elsewhere"),
-      project(null, null),
-      project("github", null),
-    ]),
-  ).toEqual(["beswarmdev", "acme"]);
-});
 
 const issueSurface: IssueSurface = {
   id: "issue:env:web:github:github.com:acme%2Fweb:7",

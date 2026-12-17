@@ -310,3 +310,30 @@ Going back restores the backup. Everything done in T3 Boards since the cutover i
 4. [Install](#install) over the same path and launch.
 
 To go back to the previous build, follow [Rollback](#rollback) with the `-boards-<old version>` backups, and point the launcher at `T3-Boards-<old version>-x86_64.AppImage` instead of the upstream fallback.
+
+## Android APK
+
+T3 Boards for Android is a sideloaded release APK (arm64-v8a) with its own package id, so it installs beside T3 Code from the Play Store. It pairs directly with a desktop or server by pairing link or QR over LAN or Tailscale; it has no T3 Connect, push, app links or over-the-air updates.
+
+It needs the Android SDK (`ANDROID_HOME`, default `~/Android/Sdk`), a JDK 17-21 in `JAVA_HOME`, and a release keystore outside the repo. Create the keystore once:
+
+```sh
+mkdir -p ~/.t3-boards && chmod 700 ~/.t3-boards
+keytool -genkeypair -keystore ~/.t3-boards/android-release.jks -alias t3boards \
+  -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=T3 Boards"
+# then write the password, alone, to ~/.t3-boards/keystore-password and chmod 600 it
+```
+
+Back up the keystore and its password. Android only updates an installed app with an APK signed by the same key: without them, the next build must be installed fresh, losing its pairings and preferences.
+
+Build:
+
+```sh
+JAVA_HOME=~/.local/share/jdk-21 \
+T3_BOARDS_KEYSTORE=~/.t3-boards/android-release.jks \
+T3_BOARDS_KEY_ALIAS=t3boards \
+T3_BOARDS_KEYSTORE_PASSWORD_FILE=~/.t3-boards/keystore-password \
+  vp run mobile:boards-apk
+```
+
+`T3_BOARDS_KEYSTORE_PASSWORD` can replace the password file. The store and key passwords must be the same. The APK is written to `release/t3-boards-<versionName>.apk`, where `versionName` is the app version plus the commit's short SHA and `versionCode` is the commit count of `HEAD`. A build from a later commit of the same branch therefore installs over the previous one and keeps its data; one from a commit with fewer commits is a downgrade Android refuses. Copy the APK to the phone (USB, Tailscale share or a cloud drive) and open it, or `adb install -r` it.

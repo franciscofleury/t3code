@@ -183,3 +183,27 @@ it.effect.each(["update", "setState"] as const)(
       expect([...(yield* readsSince)]).toEqual([`board ${JSON.stringify(boardInput(boardRef))}`]);
     }).pipe(Effect.scoped),
 );
+
+it.effect("a write naming github.com rereads the board and memberships read without a host", () =>
+  Effect.gen(function* () {
+    const { boards, registry, show, readsSince } = yield* makeBoards();
+    const membership = membershipInput({ repository: "acme/app", number: 7 });
+    yield* show(boards.memberships({ environmentId, input: membership }));
+    yield* show(boards.board({ environmentId, input: boardInput(boardRef) }));
+
+    yield* boards.updateItem.run(registry, {
+      environmentId,
+      input: {
+        host: "github.com",
+        ...boardRef,
+        target: { repository: "acme/app", number: 7 },
+        changes: [{ field: "Iteration", value: null }],
+      },
+    });
+
+    expect([...(yield* readsSince)].toSorted()).toEqual([
+      `board ${JSON.stringify(boardInput(boardRef))}`,
+      `memberships ${JSON.stringify(membership)}`,
+    ]);
+  }).pipe(Effect.scoped),
+);

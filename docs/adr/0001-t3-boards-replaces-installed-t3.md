@@ -1,6 +1,8 @@
 # T3 Boards replaces the installed T3 Code on the shared T3 home
 
-T3 Boards (this fork's desktop build, with project boards) is the only T3 Code app in daily use and runs on the default T3 home, `~/.t3`, so threads, projects, settings and the T3 Connect account are the same data as before. It is not a side-by-side app with its own home. The installed upstream release stays only as a fallback, and opening it needs a backup taken before T3 Boards first starts.
+This decision covers the desktop build. T3 Boards on desktop (this fork's build, with project boards) is the only T3 Code desktop app in daily use and runs on the default T3 home, `~/.t3`, so threads, projects, settings and the T3 Connect account are the same data as before. It does not run beside the installed release with a home of its own. The installed upstream release stays only as a fallback, and opening it needs a backup taken before T3 Boards first starts.
+
+The Android app is a separate install with its own package ID, beside the upstream app. It keeps no T3 home of its own; it pairs with a T3 Boards server, so its data is that server's.
 
 ## Considered Options
 

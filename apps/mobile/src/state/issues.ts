@@ -11,9 +11,14 @@ import type { EnvironmentId } from "@t3tools/contracts";
 
 import { connectionAtomRuntime } from "../connection/runtime";
 import { appAtomRegistry } from "./atom-registry";
+import { projectBoardEnvironment } from "./project-boards";
 import { formatEnvironmentQueryError } from "./query";
 
-export const issueEnvironment = createIssueEnvironmentAtoms(connectionAtomRuntime);
+export const issueEnvironment = createIssueEnvironmentAtoms(connectionAtomRuntime, {
+  onIssueChanged: ({ environmentId, input }, registry) => {
+    if (input.tracker === "github") projectBoardEnvironment.refreshBoards(registry, environmentId);
+  },
+});
 
 const mergedIssueLists = createMergedIssueListAtoms(issueEnvironment);
 
