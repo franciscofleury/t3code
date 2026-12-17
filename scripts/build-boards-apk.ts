@@ -170,6 +170,15 @@ const main = Effect.gen(function* () {
     [
       "app:assembleRelease",
       "--no-daemon",
+      // Release lint dominates a local build; the production EAS profile skips it too.
+      "-x",
+      "lintVitalAnalyzeRelease",
+      "-x",
+      "lintVitalRelease",
+      // Keeps the build inside a 16 GB machine: no separate Kotlin daemon, bounded workers and heap.
+      "--max-workers=4",
+      "-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g",
+      "-Pkotlin.compiler.execution.strategy=in-process",
       `-PreactNativeArchitectures=${ABI}`,
       `-Pt3BoardsVersionCode=${versionCode}`,
       `-Pt3BoardsVersionName=${versionName}`,
