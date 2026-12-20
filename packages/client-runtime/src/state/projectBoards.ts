@@ -16,13 +16,17 @@ import {
   createEnvironmentRpcQueryAtomFamily,
 } from "./runtime.ts";
 
+/** The server reads a missing host as github.com, so spelling it out would split the atom key. */
+const hostField = (host: string | undefined) =>
+  host === undefined || host === "github.com" ? {} : { host };
+
 /** One spelling per board, so every reader and every refresh lands on the same atom. */
 export function boardInput(
   ref: Pick<ProjectBoardRef, "host" | "owner" | "number">,
   fieldsOnly = false,
 ): ProjectBoardGetInput {
   return {
-    ...(ref.host === undefined ? {} : { host: ref.host }),
+    ...hostField(ref.host),
     owner: ref.owner,
     number: ref.number,
     ...(fieldsOnly ? { fieldsOnly: true } : {}),
@@ -35,7 +39,7 @@ export function membershipInput(input: {
   readonly number: number;
 }): ProjectBoardMembershipInput {
   return {
-    ...(input.host === undefined ? {} : { host: input.host }),
+    ...hostField(input.host),
     repository: input.repository,
     number: input.number,
   };

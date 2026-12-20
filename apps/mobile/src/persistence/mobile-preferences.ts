@@ -116,6 +116,15 @@ const WorkspaceSelections = Schema.Struct({
 });
 export type WorkspaceSelections = typeof WorkspaceSelections.Type;
 
+/** The board the Boards tab last showed; `iteration` is an iteration id or `all`. */
+const ProjectBoardSelection = Schema.Struct({
+  environmentId: Schema.optional(Schema.String),
+  owner: Schema.optional(Schema.String),
+  number: Schema.optional(Schema.Number),
+  iteration: Schema.optional(Schema.String),
+});
+export type ProjectBoardSelection = typeof ProjectBoardSelection.Type;
+
 const PullRequestActivityVisibility = Schema.Struct({
   bots: Schema.Boolean,
   resolved: Schema.Boolean,
@@ -125,6 +134,7 @@ export type PullRequestActivityVisibility = typeof PullRequestActivityVisibility
 const isThreadListFilters = Schema.is(ThreadListFilters);
 const isPullRequestActivityVisibility = Schema.is(PullRequestActivityVisibility);
 const isWorkspaceSelections = Schema.is(WorkspaceSelections);
+const isProjectBoardSelection = Schema.is(ProjectBoardSelection);
 const isPullRequestListPreferences = Schema.is(PullRequestListPreferences);
 const ThreadProject = Schema.Struct({
   environmentId: Schema.NonEmptyString,
@@ -217,6 +227,7 @@ export interface Preferences {
   readonly workspaceSelections?: WorkspaceSelections;
   readonly pullRequestSavedViews?: ReadonlyArray<PullRequestSavedView>;
   readonly issueSavedViews?: ReadonlyArray<IssueSavedView>;
+  readonly projectBoardSelection?: ProjectBoardSelection;
 }
 
 export class MobilePreferencesLoadError extends Schema.TaggedError<MobilePreferencesLoadError>()(
@@ -329,6 +340,7 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     workspaceSelections?: WorkspaceSelections;
     pullRequestSavedViews?: ReadonlyArray<PullRequestSavedView>;
     issueSavedViews?: ReadonlyArray<IssueSavedView>;
+    projectBoardSelection?: ProjectBoardSelection;
   } = {};
 
   if (isReadAloudSettings(parsed.readAloud)) preferences.readAloud = parsed.readAloud;
@@ -583,6 +595,9 @@ function sanitizePreferences(parsed: Preferences): Preferences {
   }
   if (Array.isArray(parsed.issueSavedViews)) {
     preferences.issueSavedViews = parsed.issueSavedViews.filter(isIssueSavedView);
+  }
+  if (isProjectBoardSelection(parsed.projectBoardSelection)) {
+    preferences.projectBoardSelection = parsed.projectBoardSelection;
   }
   return preferences;
 }

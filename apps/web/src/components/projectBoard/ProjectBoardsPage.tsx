@@ -12,6 +12,21 @@ import {
   type CollisionDetection,
   type DragEndEvent,
 } from "@dnd-kit/core";
+import {
+  ALL_ITERATIONS,
+  boardColumns,
+  boardItemStatus,
+  boardItemTarget,
+  boardLinkTarget,
+  githubOwnersOf,
+  iterationFieldOf,
+  itemsInIteration,
+  NO_STATUS,
+  shownIteration,
+  statusFieldOf,
+  type BoardItemTarget,
+  type IterationField,
+} from "@t3tools/client-runtime/project-board-logic";
 import { boardInput } from "@t3tools/client-runtime/state/project-boards";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import {
@@ -110,26 +125,13 @@ import { useEnvironmentQuery } from "~/state/query";
 import { primaryServerKeybindingsAtom } from "~/state/server";
 import { useAtomCommand } from "~/state/use-atom-command";
 
-import {
-  boardItemIssueGhost,
-  boardItemPanelTarget,
-  boardItemShownBy,
-  boardSelectionPanelTarget,
-  type BoardItemPanelTarget,
-} from "./boardItemPanel.logic";
+import { boardItemIssueGhost, boardItemShownBy } from "./boardItemPanel.logic";
 
 import {
-  ALL_ITERATIONS,
-  boardColumns,
   boardSearchSelectionFor,
   boardSelectionOf,
-  githubOwnersOf,
-  NO_STATUS,
   type ProjectBoardsSearch,
 } from "./projectBoardsSearch.logic";
-
-type SingleSelectField = Extract<ProjectBoardField, { _tag: "single-select" }>;
-type IterationField = Extract<ProjectBoardField, { _tag: "iteration" }>;
 
 const LastBoard = Schema.Struct({
   owner: Schema.String,
@@ -265,18 +267,23 @@ export function ProjectBoardsPage() {
     );
   };
   const openSurface = (
-    target: Exclude<BoardItemPanelTarget, { kind: "external" }>,
+    target: Exclude<BoardItemTarget, { kind: "external" }>,
     options: { readonly syncUrl: boolean },
   ) => {
     if (rightPanelRef === null) return;
     const store = useRightPanelStore.getState();
-    if (target.kind === "issue") store.openIssue(rightPanelRef, target.issue);
-    else store.openPullRequest(rightPanelRef, target.pullRequest);
+    if (target.kind === "issue") {
+      const { kind: _kind, ...issue } = target;
+      store.openIssue(rightPanelRef, issue);
+    } else {
+      const { kind: _kind, ...pullRequest } = target;
+      store.openPullRequest(rightPanelRef, pullRequest);
+    }
     if (options.syncUrl) selectActiveSurfaceInUrl();
   };
   const openItem = (item: ProjectBoardItem, event: OpenEvent) => {
     if (environmentId === null) return;
-    const target = boardItemPanelTarget(item, environmentId, projects);
+    const target = boardItemTarget(item, environmentId, projects);
     if (target === null) return;
     if (target.kind === "external" || isModifiedClick(event)) {
       void openLink(target.url, { event }).catch(console.error);
@@ -290,7 +297,11 @@ export function ProjectBoardsPage() {
   const urlTarget =
     urlSelection === null || environmentId === null
       ? null
-      : boardSelectionPanelTarget(urlSelection, environmentId, projects);
+      : boardLinkTarget(
+          { kind: urlSelection.kind, repository: urlSelection.repo, number: urlSelection.item },
+          environmentId,
+          projects,
+        );
   const urlSurfaceTarget = urlTarget?.kind === "external" ? null : urlTarget;
   const urlSurfaceKey = urlSurfaceTarget === null ? null : JSON.stringify(urlSurfaceTarget);
   const openUrlSurface = useEffectEvent(() => {
@@ -694,28 +705,6 @@ function EmptyHint({ children }: { children: React.ReactNode }) {
   );
 }
 
-function iterationFieldOf(board: ProjectBoard): IterationField | null {
-  const field = board.fields.find((candidate) => candidate._tag === "iteration");
-  return field?._tag === "iteration" ? field : null;
-}
-
-function statusFieldOf(board: ProjectBoard): SingleSelectField | null {
-  const selects = board.fields.filter(
-    (candidate): candidate is SingleSelectField => candidate._tag === "single-select",
-  );
-  return selects.find((field) => field.name.toLowerCase() === "status") ?? selects[0] ?? null;
-}
-
-/** The iteration the board shows: the one asked for, else the current one, else all. */
-function shownIteration(field: IterationField | null, asked: string | undefined) {
-  if (field === null || asked === ALL_ITERATIONS) return null;
-  return (
-    field.iterations.find((iteration) => iteration.id === asked) ??
-    currentIteration(field.iterations, today()) ??
-    null
-  );
-}
-
 function IterationSelect({
   board,
   value,
@@ -728,7 +717,7 @@ function IterationSelect({
   const gt = useGT();
   const field = iterationFieldOf(board);
   if (field === null) return null;
-  const shown = shownIteration(field, value);
+  const shown = shownIteration(field, value, today());
   const current = currentIteration(field.iterations, today());
   return (
     <Menu>
@@ -789,12 +778,8 @@ export function BoardColumns({
   );
   const status = statusFieldOf(board);
   const iterationField = iterationFieldOf(board);
-  const shown = shownIteration(iterationField, iteration);
-  const items = board.items.filter((item) => {
-    if (iterationField === null || shown === null) return true;
-    const value = item.values[iterationField.id];
-    return value?._tag === "iteration" && value.iterationId === shown.id;
-  });
+  const shown = shownIteration(iterationField, iteration, today());
+  const items = itemsInIteration(board.items, iterationField, shown);
   const columns = boardColumns(status, items, moved);
   const ref = { owner, number: board.number };
 
@@ -830,7 +815,7 @@ export function BoardColumns({
     const item = items.find((candidate) => candidate.id === event.active.id);
     const columnId = String(event.over.id);
     if (item === undefined) return;
-    const from = moved.get(item.id) ?? columnOf(status, item);
+    const from = moved.get(item.id) ?? boardItemStatus(status, item);
     if (from === columnId) return;
     setMoved((previous) => new Map(previous).set(item.id, columnId));
     void change(
@@ -917,11 +902,6 @@ const columnUnderPointer: CollisionDetection = (args) => {
   const hits = pointerWithin(args);
   return hits.length > 0 ? hits : rectIntersection(args);
 };
-
-function columnOf(status: SingleSelectField, item: ProjectBoardItem): string {
-  const value = item.values[status.id];
-  return value?._tag === "single-select" ? value.optionId : NO_STATUS;
-}
 
 function BoardColumn({
   id,
